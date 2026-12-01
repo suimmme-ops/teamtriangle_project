@@ -1,0 +1,34 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "**/.*",
+      "**/node_modules/**",
+      "sns-cardnews/**",
+      "prototype/serve.js",
+      "prototype/build.js",
+      "prototype/edu-route.html",
+      "landing/assets/**/demo.html",
+      "landing/assets/**/_lab/**",
+      "*.bat",
+      "*.md",
+      "netlify_배포/**",
+      "make-netlify.js",
+      "발표/**"
+    ],
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "/landing/",
+        "type": 302
+      }
+    ]
+  }
+}

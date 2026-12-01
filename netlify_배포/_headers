@@ -1,0 +1,4 @@
+/prototype/*
+  Cache-Control: no-cache
+/landing/index.html
+  Cache-Control: no-cache

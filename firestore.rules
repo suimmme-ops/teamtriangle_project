@@ -1,0 +1,36 @@
+rules_version = '2';
+// 에듀-루트 Firestore 보안 규칙
+//  - users/{uid}: 내 로드맵·체크·마감은 나만 읽고 씀
+//  - tips, cards: 로그인한 선생님은 누구나 읽고, 자기 이름으로만 올리고, 자기 것만 지움 (고치기는 없음)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function shortText(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    match /tips/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && shortText(request.resource.data.text, 1000)
+        && shortText(request.resource.data.duty, 100)
+        && shortText(request.resource.data.taskId, 100);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /cards/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && shortText(request.resource.data.title, 200)
+        && shortText(request.resource.data.duty, 100)
+        && request.resource.data.m is int && request.resource.data.m >= 1 && request.resource.data.m <= 12;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

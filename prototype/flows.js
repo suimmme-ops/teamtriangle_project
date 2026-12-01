@@ -1,0 +1,845 @@
+/* =========================================================
+   에듀-루트 — 공문 업로드 · 메시지→캘린더 · 내 마감 · 렌더
+   ========================================================= */
+
+/* ================= 3. 공문 업로드 ================= */
+// 실제 버전 기준 한도 (프로토타입은 파일 이름만 다룸)
+const LIMIT = { files: 300, totalMB: 500, fileMB: 50 };
+const IMG_EXT = ['PNG', 'JPG', 'JPEG'];
+let UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
+const DOC_TPL = [
+  { due: '3. 20.(금)', m: 3, week: '3주', sum: '계획서 작성 → 내부결재 → 업무관리시스템 제출', ev: '붙임 서식에 따라 작성하여 2026. 3. 20.(금)까지 업무관리시스템으로 제출하여 주시기 바랍니다.', no: '4102', dt: '2026.03.03.', warn: '‘2025. 12. 26.’은 작년 보고일이라 마감일에서 제외했어요' },
+  { due: '4. 3.(금)', m: 4, week: '1주', sum: '대상자 명단 회신(4/3) → 4/10 참석 → 결과 공유', ev: '대상자 명단을 2026. 4. 3.(금)까지 회신하고, 2026. 4. 10.(금) 14:00 행사에 참석하여 주시기 바랍니다.', no: '5288', dt: '2026.03.24.', warn: '이 공문엔 날짜가 두 개(명단 회신 4/3, 행사 4/10) 있어요. 마감일이 맞는지 확인해 주세요' },
+  { due: '12. 5.(금)', m: 12, week: '1주', sum: '연간 실적 정리 → 예산 정산 → 결과보고서 제출', ev: '결과보고서(예산 정산 포함)를 2026. 12. 5.(금)까지 제출하여 주시기 바랍니다.', no: '9031', dt: '2026.11.17.', warn: '' },
+];
+const M = (m, week, due, sum, ev, no, dt, warn = '') => ({ m, week, due, sum, ev, no, dt, warn });
+// 업무관리시스템에서 묶음으로 내려받았다고 가정한 예시 (파일명 = 공문 제목)
+const DEMO_FILES = [
+  ['(교육과정과-2031 (본문)) 2026학년도 학교교육과정 편성·운영 계획 제출 요청.pdf', '공개', M(2, '4주', '2. 27.(금)', '교과별 시수 확정 → 교육과정위원회·학교운영위원회 심의 → 제출', '학교교육과정 편성·운영 계획을 학교운영위원회 심의를 거쳐 2026. 2. 27.(금)까지 제출하여 주시기 바랍니다.', '2031', '2026.02.04.')],
+  ['(교육과정지원과-1021 (본문)) 2026학년도 교원학습공동체 운영계획 제출 안내.pdf', '공개', M(3, '3주', '3. 20.(금)', '공동체별 계획서 취합 → 내부결재 → 업무관리시스템 제출', '교원학습공동체 운영계획을 붙임 서식에 따라 2026. 3. 20.(금)까지 제출하여 주시기 바랍니다.', '1021', '2026.02.27.', '‘2025. 12. 26.’은 작년 보고일이라 마감일에서 제외했어요')],
+  ['(서울가재울초등학교-12310 (본문)) [게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행.pdf', '공개'],
+  ['(잠실초등학교-12308 (본문)) [게시] (잠실초) 2026학년도 국제바칼로레아(IB) 연구학교 2차년도 성과 보고회 안내.pdf', '공개'],
+  ['2026학년도 학업성적관리위원회 개최 계획(내부결재).hwpx', '비공개', M(3, '2주', '3. 13.(금)', '평가계획 취합 → 위원회 개최 → 회의록 작성', '학업성적관리위원회를 2026. 3. 13.(금)까지 개최하여 교과별 평가계획을 심의하고자 합니다.', '212', '2026.03.05.')],
+  ['(교육과정지원과-1618 (본문)) 2026 교육과정 컨설팅 역량강화 연수 신청 안내.odt', '공개'],
+  ['2026 수업나눔 축제 참가 신청 안내(희망교 대상).hwpx', '공개', M(10, '2주', '10. 16.(금)', '희망 교사 섭외 → 지도안 작성 → 참가 신청', '참가를 희망하는 학교는 2026. 10. 16.(금)까지 신청하여 주시기 바랍니다.', '3310', '2026.09.21.')],
+  ['교원 연수 수요조사 회신 요청.jpg', '공개', M(5, '2주', '5. 15.(금)', '교내 희망 주제 조사 → 취합 → 회신', '2학기 교원 연수 수요조사 결과를 2026. 5. 15.(금)까지 회신하여 주시기 바랍니다.', '1903', '2026.04.30.')],
+  ['(교육과정지원과-1021 (첨부1)) 교원학습공동체 운영계획서 서식.hwpx'],
+  ['(교육과정과-2031 (첨부1)) 2026학년도 교육과정 편성 지침.pdf'],
+  ['2026 교육정책 홍보 리플릿 배부 알림.pdf', '공개'],
+  ['(교육과정지원과-2980 (본문)) 학교자율과제 중간 점검 자료 제출.pdf', '공개', M(7, '1주', '7. 10.(금)', '추진 실적 정리 → 예산 집행률 확인 → 점검 자료 제출', '학교자율과제 1학기 추진 실적과 예산 집행 현황을 2026. 7. 10.(금)까지 제출하여 주시기 바랍니다.', '2980', '2026.06.22.')],
+  ['디지털 선도학교 운영 결과 보고 요청(해당교).pdf', '공개', M(12, '1주', '12. 4.(금)', '연간 실적 정리 → 결과보고서 제출', '해당 학교는 운영 결과보고서를 2026. 12. 4.(금)까지 제출하여 주시기 바랍니다.', '9031', '2026.11.17.')],
+  ['2026학년도 학교교육과정 평가회 운영 결과 보고.hwp', '공개'],
+];
+
+const OK_EXT = ['PDF', 'ODT', 'HWPX', 'HWP', 'PNG', 'JPG', 'JPEG'];
+// 업무관리시스템 저장형식 ①: "(문서번호 (본문)) 문서의제목.pdf" — 문서번호로 본문·첨부를 한 공문으로 묶음
+const NAME_RE = /^\((.+?-\d+)\s*\((본문|첨부[^)]*)\)\)\s*(.+)$/;
+function mkFile(name, extra = {}) {
+  const ext = (name.split('.').pop() || '').toUpperCase(), m = name.match(NAME_RE);
+  return { name, ext, lvl: '공개', docNo: m ? m[1] : null, kind: m ? (m[2] === '본문' ? '본문' : '첨부') : '본문', ...extra };
+}
+// 문서등록대장 표를 드래그해 복사했을 때의 모양(탭 구분)을 흉내 낸 예시
+const SAMPLE_REGISTER = "\t\t12288\t2026학년도 학교교육과정 편성·운영 계획 제출 요청\t강혜주\t이근희\t2026-02-04\n\t\t12291\t2026년 1차 학교폭력 실태조사 실시 안내\t강혜주\t이근희\t2026-02-06\n\t\t12295\t2026학년도 교원학습공동체 운영계획 제출 안내\t강혜주\t이근희\t2026-02-27\n\t\t12297\t2026 학교스포츠클럽 리그 참가 신청 안내\t강혜주\t이근희\t2026-03-02\n\t\t12301\t2026학년도 학업성적관리위원회 개최 계획(내부결재)\t강혜주\t이근희\t2026-03-05\n\t\t12303\t2026 교육과정 컨설팅 역량강화 연수 신청 안내\t강혜주\t이근희\t2026-03-06\n\t\t12305\t2026 교육정책 홍보 리플릿 배부 알림\t강혜주\t이근희\t2026-03-09\n\t\t12308\t[게시] (잠실초) 2026학년도 국제바칼로레아(IB) 연구학교 2차년도 성과 보고회 안내\t강혜주\t이근희\t2026-03-11\n\t\t12310\t[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행\t강혜주\t이근희\t2026-03-12\n\t\t12344\t교원 연수 수요조사 회신 요청\t강혜주\t이근희\t2026-04-30\n\t\t12371\t학교자율과제 중간 점검 자료 제출\t강혜주\t이근희\t2026-06-22\n\t\t12398\t2026 수업나눔 축제 참가 신청 안내(희망교 대상)\t강혜주\t이근희\t2026-09-21\n\t\t12412\t2026 진로체험의 날 운영 계획 제출\t강혜주\t이근희\t2026-09-28\n\t\t12436\t디지털 선도학교 운영 결과 보고 요청(해당교)\t강혜주\t이근희\t2026-11-17";
+const cleanTitle = n => n.replace(/\.[^.]+$/, '').replace(NAME_RE, '$3').replace(/^\[게시\]\s*/, '').trim();
+// 같은 문서번호의 본문이 있으면 첨부파일은 그 공문에 딸린 파일로 취급
+const parentOf = f => f.kind === '첨부' && f.docNo ? UP.files.find(p => p.kind === '본문' && p.docNo === f.docNo) : null;
+const attachCount = f => f.docNo ? UP.files.filter(a => a.kind === '첨부' && a.docNo === f.docNo).length : 0;
+// 제목에 다른 업무의 키워드만 있고 내 업무(+연관 업무) 키워드는 없으면 다른 업무 공문으로 봄
+const myDutyKey = () => Object.keys(DUTIES).find(k => DUTIES[k].name === UP.duty) || dutyOfWord(UP.duty || '');
+function otherDuty(t) {
+  const k = myDutyKey(); if (!k) return null;
+  const mineKeys = [k, ...DUTIES[k].related];
+  const hit = kk => DUTIES[kk].aliases.some(a => a.length >= 2 && t.includes(a));
+  if (mineKeys.some(hit)) return null;
+  return Object.keys(DUTIES).find(kk => !mineKeys.includes(kk) && hit(kk)) || null;
+}
+// 문서등록대장 붙여넣기 → [{no, title}] (탭으로 나뉜 표 복사 / 한 줄에 제목만 둘 다 처리)
+function parseRegister(text) {
+  const seen = new Set(), out = [];
+  const DATE_RE = /(20\d\d)[.\-/]\s?(\d{1,2})[.\-/]\s?(\d{1,2})/;
+  text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+    let no = '', title = '';
+    const cells = line.split('\t').map(c => c.trim()).filter(Boolean);
+    const dm = line.match(DATE_RE);
+    if (cells.length > 1) {
+      no = cells.find(c => /^\d{2,7}$/.test(c)) || '';
+      // 표 머리행(상태·제목·기안자…)처럼 번호도 날짜도 없는 줄은 건너뜀
+      if (!no && !dm) return;
+      title = cells.filter(c => !/^[\d\s.:\-/]+$/.test(c) && c.length >= 6).sort((a, b) => b.length - a.length)[0] || '';
+    } else {
+      const m = line.match(/^(\d{2,7})\s+(.+)$/); [no, title] = m ? [m[1], m[2]] : ['', line];
+      title = title.replace(/(\s+[가-힣]{2,4}){1,2}\s+\d{4}[.\-]\d{1,2}[.\-]\d{1,2}.*$/, '');
+    }
+    title = title.replace(/^(게시|접수|생산)\s+/, '').trim();
+    if (title.length < 6 || /^(제목|번호|상태|문서번호)/.test(title) || /아이콘|설명$/.test(title) || seen.has(title)) return;
+    seen.add(title);
+    out.push({ no, title, date: dm ? `${dm[1]}.${dm[2].padStart(2, '0')}.${dm[3].padStart(2, '0')}.` : '', m: dm ? +dm[2] : null, d: dm ? +dm[3] : null });
+  });
+  return out;
+}
+// 업로드 중인 업무가 없으면 새 업무로 만들고 key 반환
+function ensureDuty() {
+  let k = Object.keys(DUTIES).find(k => DUTIES[k].name === UP.duty) || dutyOfWord(UP.duty);
+  if (!k) { k = 'u_' + Date.now(); DUTIES[k] = { name: UP.duty, emoji: '', aliases: [UP.duty], related: [], tasks: [] }; ALL_KW.push(UP.duty); }
+  return k;
+}
+const normT = s => s.replace(/\[게시\]/g, '').replace(/[\s()\[\]·.,\-_]/g, '');
+const matchShort = title => (UP.short || []).find(s => { const a = normT(s.title), b = normT(title); return a && b && (a.includes(b) || b.includes(a)); });
+// 프로토타입: 공문 제목 기반 규칙 분류. 실제 버전은 AI가 수신처·본문·붙임까지 읽고 판단
+function classify(name) {
+  const t = name.replace(/\.[^.]+$/, '');
+  const mine = (S.profile.school || '').replace(/\s/g, '');
+  const sch = (t.match(/\(([^()]{1,15}?(?:초|중|고|학교))\)/) || [])[1];
+  const isMine = sch && mine && (mine.includes(sch.replace(/(학교)$/, '')) || sch.includes(mine.replace(/(등학교|학교)$/, '')));
+  const act = /(제출|보고|회신|수립|개최|점검|요청|구성|입력|심의)/.test(t);
+  if (sch && !isMine) return ['out', `다른 학교(${sch}) 소식 · 우리 학교 처리 업무 아님`];
+  if (/^\[?게시\]?/.test(t)) return ['out', '게시 공문 · 처리 요청 없음'];
+  const other = otherDuty(t);
+  if (other) return ['out', `다른 업무(${DUTIES[other].name}) 공문`];
+  if (/(연수|홍보|리플릿|카드뉴스|소식지|배부|알림)/.test(t) && !/(제출|보고|회신|조사)/.test(t)) return ['out', '개인 신청 연수·홍보 등 참고용'];
+  if (/(희망교|희망자|해당교|희망 학교|공모)/.test(t)) return ['check', '희망·해당 학교만 처리 · 우리 학교 해당 여부 확인'];
+  if (act) return ['in', '제출·보고 등 처리 요청 있음'];
+  // 우리 학교가 직접 기안한 계획·실시·결과 문서 = 작년에 실제로 한 일의 기록
+  if (/(계획|실시|운영|협의회|위원회|결과|선정|추진|평가회|공개|편성|정산|변경|경정|집행)/.test(t)) return ['in', '업무 기록(계획·실시·결과)'];
+  return ['check', '처리 요청이 있는지 확인 필요'];
+}
+const runClassify = () => {
+  UP.files.forEach(f => {
+    [f.cls, f.why] = f.ext === 'HWP' ? ['out', '구형 HWP라 읽을 수 없음 · HWPX/PDF로 다시 저장'] : classify(f.name.replace(NAME_RE, '$3'));
+    // 등록대장 단계에서 이미 고른 공문이면 그대로 반영
+    const m = f.ext !== 'HWP' && matchShort(cleanTitle(f.name));
+    if (m) [f.cls, f.why] = ['in', `등록대장에서 고른 공문${m.no ? ` (No. ${m.no})` : ''}`];
+    f.use = f.cls !== 'out';
+  });
+  UP.files.forEach(f => { const p = parentOf(f); if (p) { f.cls = 'attach'; f.use = p.use; } });
+};
+
+async function addFiles(list) {
+  const before = UP.files.length;
+  let dup = 0;
+  const push = (nm, extra) => { if (UP.files.some(x => x.name === nm)) { dup++; return; } UP.files.push(mkFile(nm, extra)); };
+  for (const f of [...list]) {
+    const ext = (f.name.split('.').pop() || '').toUpperCase();
+    if (ext === 'ZIP') {
+      if (!window.JSZip) { toast('ZIP을 풀려면 인터넷 연결이 필요해요'); continue; }
+      try {
+        // 윈도우에서 만든 ZIP은 한글 파일명이 CP949인 경우가 많아 자동 판별
+        const z = await JSZip.loadAsync(f, { decodeFileName: b => { try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('euc-kr').decode(b); } } });
+        Object.values(z.files).forEach(e => {
+          const nm = e.name.split('/').pop();
+          if (e.dir || !nm || e.name.startsWith('__MACOSX') || nm.startsWith('.')) return;
+          if (OK_EXT.includes((nm.split('.').pop() || '').toUpperCase())) push(nm, { from: f.name });
+        });
+      } catch { toast(`${f.name}을(를) 열 수 없어요`); }
+    } else if (OK_EXT.includes(ext)) push(f.name);
+  }
+  if (UP.files.length > LIMIT.files) { UP.files.length = LIMIT.files; toast(`한 번에 ${LIMIT.files}개까지 올릴 수 있어요`); }
+  else if (UP.files.length > before || dup) toast(`공문 ${UP.files.length - before}개를 추가했어요${dup ? ` · 이미 올린 ${dup}개는 건너뜀` : ''}`);
+  render();
+}
+
+function viewUpload() {
+  if (!UP.duty) UP.duty = S.tags.length ? (DUTIES[dutyOfWord(S.tags[S.tags.length - 1])]?.name || S.tags[S.tags.length - 1]) : '';
+  const steps = ['① 파일 선택', '② 관련 공문 고르기', '③ AI 분석', '④ 개인정보 확인', '⑤ 원문 대조·수정', '⑥ 확정'];
+  const head = `<span class="sticker">공문 올리기</span>
+    <h1 style="margin-top:12px;font-size:clamp(28px,4vw,42px)">공문을 올리면 1년 지도가 그려져요</h1>
+    <div class="steps">${steps.map((s, i) => `<span class="${i + 1 === UP.step ? 'on' : i + 1 < UP.step ? 'ok' : ''}">${s}</span>`).join('')}</div>`;
+  const A = $('#app');
+
+  if (UP.step === 1) {
+    const mode = UP.mode || 'list';
+    const tabs = `<div class="mode-tabs">
+      <button data-mode="list" class="${mode === 'list' ? 'on' : ''}"><b>방법 1 · 등록대장 목록으로 먼저 거르기</b><span>제목만 붙여넣으면 받을 공문을 골라드려요 · 추천</span></button>
+      <button data-mode="files" class="${mode === 'files' ? 'on' : ''}"><b>방법 2 · 공문 파일 올리기</b><span>ZIP·PDF·ODT·HWPX·이미지</span></button>
+    </div>`;
+    const dutyBox = `<div class="field box" style="padding:18px 20px;margin-bottom:18px"><label>어떤 업무의 공문인가요?</label><input class="input" id="duty" value="${esc(UP.duty)}" placeholder="예: 연구·혁신"></div>`;
+
+    if (mode === 'list') {
+      const L = UP.list;
+      const sel = L ? L.filter(x => x.use) : [];
+      const lrow = (x, i) => `<div class="crow ${x.use ? '' : 'off'}"><input type="checkbox" data-luse="${i}" ${x.use ? 'checked' : ''} aria-label="받을 공문에 포함"><span class="regno">${esc(x.no || '-')}</span><div class="grow"><div class="fname">${esc(x.title)}</div><div class="why">${esc(x.why)}</div></div></div>`;
+      const grp = c => L.map((x, i) => ({ x, i })).filter(o => o.x.cls === c);
+      const allBtn = c => { const g = grp(c); return g.length ? `<button class="btn sm" data-all="${c}">${g.every(o => o.x.use) ? '전체 해제' : '전체 선택'}</button>` : ''; };
+      A.innerHTML = head + dutyBox + tabs + (!L ? `
+      <div class="box" style="padding:24px">
+        <ol class="howlist">
+          <li>에듀파인 업무관리 → <b>문서등록대장</b>에서 기간을 정해요 <span class="muted">(예: 작년 3월 ~ 올해 2월)</span></li>
+          <li>목록 표를 <b>드래그해서 선택 → 복사(Ctrl+C)</b>해요. 페이지가 여러 개면 페이지마다 복사해서 아래에 <b>이어 붙여도</b> 돼요</li>
+          <li>아래 칸에 <b>붙여넣기(Ctrl+V)</b> 하면, 이 업무 담당자가 처리할 공문만 골라 드려요</li>
+        </ol>
+        <textarea class="input" id="paste" style="min-height:220px;font-size:13px;line-height:1.7" placeholder="12310	[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행	강혜주	이근희	2026-03-12
+12311	2026학년도 교원학습공동체 운영계획 제출 안내	…">${esc(UP.paste || '')}</textarea>
+        <div class="row" style="margin-top:14px"><button class="btn sm" id="samplePaste">예시 목록 붙여넣기</button><span class="muted" style="font-size:12px">제목만 쓰이고, 담당자 이름 등은 저장하지 않아요</span><span class="grow"></span><button class="btn primary" id="parse">제목 분석하기</button></div>
+      </div>` : `
+      <div class="row" style="align-items:flex-end;margin-bottom:4px">
+        <div class="grow"><p style="margin:0"><b>${L.length}건</b>의 제목 중 <b style="color:var(--green)">${sel.length}건</b>만 받으면 돼요.</p>
+        <p class="muted" style="margin:4px 0 0;font-size:14px">다른 학교 소식·다른 업무·연수 안내·홍보물은 뺐어요. 체크박스로 바로잡을 수 있어요.</p></div>
+        <button class="btn sm" id="repaste">다시 붙여넣기</button>
+      </div>
+      <div class="cgroup"><div class="ghead"><b>받을 공문</b><span class="cnt-pill">${grp('in').length}</span><span class="muted">처리 요청이 있거나 작년에 실제로 한 업무 기록</span><span class="grow"></span>${allBtn('in')}</div>${grp('in').map(o => lrow(o.x, o.i)).join('') || '<div class="crow muted">없음</div>'}</div>
+      ${grp('check').length ? `<div class="cgroup review"><div class="ghead"><b>확인이 필요한 공문</b><span class="cnt-pill">${grp('check').length}</span><span class="muted">우리 학교가 해당하는지 확인해 주세요</span><span class="grow"></span>${allBtn('check')}</div>${grp('check').map(o => lrow(o.x, o.i)).join('')}</div>` : ''}
+      <div class="cgroup out"><div class="ghead"><b>받지 않아도 되는 공문</b><span class="cnt-pill">${grp('out').length}</span><span class="grow"></span>${UP.showOut ? allBtn('out') : ''}${grp('out').length ? `<button class="btn sm" id="toggleOut">${UP.showOut ? '접기' : '목록 보기'}</button>` : ''}</div>${UP.showOut ? grp('out').map(o => lrow(o.x, o.i)).join('') : ''}</div>
+      <h2 style="font-size:22px;margin:36px 0 14px">고른 ${sel.length}건으로 로드맵을 어떻게 만들까요?</h2>
+      <div class="paths">
+        <div class="box path">
+          <span class="ptag">빠르게 · 지금 바로</span>
+          <b>제목만으로 로드맵 만들기</b>
+          <p>등록일을 기준으로 달에 배치해요. 1년 흐름은 바로 보이지만 <b>마감일·처리 순서는 비어 있고</b>, 카드에 <span class="nb">‘제목 기반’</span> 표시가 붙어요. 나중에 공문을 올리면 그 카드가 자세한 카드로 바뀌어요.</p>
+          ${sel.some(x => !x.m) ? `<p class="warn" style="margin:0">등록일이 없는 ${sel.filter(x => !x.m).length}건은 달을 정할 수 없어 빠져요</p>` : ''}
+          <button class="btn primary" id="quick" ${sel.some(x => x.m) ? '' : 'disabled'}>제목만으로 바로 만들기</button>
+        </div>
+        <div class="box path">
+          <span class="ptag" style="background:var(--gold-l);color:#8a6a2f">자세히 · 공문 내려받기 필요</span>
+          <b>공문 파일까지 올려서 분석하기</b>
+          <p>에듀파인 문서등록대장에서 이 ${sel.length}건만 체크해 ZIP으로 받아 올려요. 50건씩이라 <b>ZIP ${Math.max(1, Math.ceil(sel.length / 50))}개</b>면 돼요. 저장 옵션은 <b>본문 + 첨부파일</b>, 저장형식은 <b class="nb">(문서번호 (본문)) 문서의제목</b>. <b>마감일·처리 순서·근거 문장</b>까지 채워져요.</p>
+          <details><summary class="muted" style="cursor:pointer;font-size:13px">받을 등록번호 ${sel.length}건 보기</summary><div class="regnos">${sel.map(x => esc(x.no || '-')).join(', ')}</div></details>
+          <div class="row"><button class="btn sm" id="copyNos">등록번호 복사</button><span class="grow"></span><button class="btn" id="goFiles" ${sel.length ? '' : 'disabled'}>받은 파일 올리러 가기</button></div>
+        </div>
+      </div>`);
+      $('#duty').oninput = e => UP.duty = e.target.value;
+      $$('[data-mode]').forEach(b => b.onclick = () => { UP.mode = b.dataset.mode; render(); });
+      $('#samplePaste')?.addEventListener('click', () => { UP.paste = SAMPLE_REGISTER; render(); });
+      $('#paste')?.addEventListener('input', e => UP.paste = e.target.value);
+      $('#parse')?.addEventListener('click', () => {
+        if (!UP.duty.trim()) return toast('어떤 업무의 공문인지 먼저 적어주세요');
+        const rows = parseRegister($('#paste').value);
+        if (!rows.length) return toast('공문 제목을 찾지 못했어요. 목록을 다시 복사해 주세요');
+        UP.list = rows.map(r => { const [cls, why] = classify(r.title); return { ...r, cls, why, use: cls !== 'out' }; });
+        UP.showOut = false; render(); toast(`제목 ${rows.length}건을 분석했어요`);
+      });
+      $('#repaste')?.addEventListener('click', () => { UP.list = null; render(); });
+      $('#toggleOut')?.addEventListener('click', () => { UP.showOut = !UP.showOut; render(); });
+      $$('[data-luse]').forEach(c => c.onchange = () => { UP.list[+c.dataset.luse].use = c.checked; render(); });
+      $$('[data-all]').forEach(b => b.onclick = () => { const g = grp(b.dataset.all), on = !g.every(o => o.x.use); g.forEach(o => o.x.use = on); render(); });
+      $('#quick')?.addEventListener('click', () => {
+        const k = ensureDuty();
+        const tasks = sel.filter(x => x.m).map(x => ({
+          id: 'q' + Math.random().toString(36).slice(2, 8), m: x.m, week: `${Math.min(4, Math.ceil(x.d / 7))}주`,
+          title: x.title.replace(/^\[게시\]\s*/, ''), summary: '제목만으로 만든 카드예요. 공문을 올리면 마감일과 처리 순서가 채워져요.',
+          org: 'register', no: x.no || '-', date: x.date, verified: 1, evidence: x.title, tips: [], quick: true
+        }));
+        const prev = ((S.uploads[k] || {}).tasks || []).filter(t => !tasks.some(n => n.title === t.title));
+        S.uploads[k] = { name: DUTIES[k].name, tasks: [...prev, ...tasks] };
+        delete S.mine[k];
+        if (!S.tags.some(t => dutyOfWord(t) === k)) S.tags.push(DUTIES[k].aliases[0]);
+        S.month = null; S.edit = false;
+        UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
+        save(); go('roadmap'); toast(`제목 ${tasks.length}건으로 로드맵을 만들었어요`);
+      });
+      $('#copyNos')?.addEventListener('click', async () => {
+        const txt = sel.map(x => `${x.no}\t${x.title}`).join('\n');
+        try { await navigator.clipboard.writeText(txt); toast(`등록번호와 제목 ${sel.length}건을 복사했어요`); } catch { toast('복사하지 못했어요. 목록을 직접 드래그해 복사해 주세요'); }
+      });
+      $('#goFiles')?.addEventListener('click', () => { UP.short = sel.map(x => ({ no: x.no, title: x.title })); UP.mode = 'files'; render(); window.scrollTo({ top: 0 }); });
+      return;
+    }
+
+    // 방법 2 · 파일 올리기
+    const zips = new Set(UP.files.filter(f => f.from).map(f => f.from));
+    const short = UP.short || [];
+    const got = short.filter(s => UP.files.some(f => f.kind === '본문' && matchShort(cleanTitle(f.name)) === s));
+    const missing = short.filter(s => !got.includes(s));
+    A.innerHTML = head + dutyBox + tabs + `
+    ${short.length ? `<div class="box shortbox">
+      <div class="row"><b>등록대장에서 고른 공문 ${short.length}건 중 <span style="color:var(--green)">${got.length}건</span> 올라왔어요</b><span class="grow"></span><button class="btn sm" id="backList">목록 다시 보기</button></div>
+      <div class="progress" style="margin:12px 0 4px"><i style="width:${Math.round(got.length / short.length * 100)}%"></i></div>
+      ${missing.length ? `<details><summary class="muted">아직 안 올라온 공문 ${missing.length}건</summary><ul>${missing.map(s => `<li><span class="regno">${esc(s.no || '-')}</span>${esc(s.title)}</li>`).join('')}</ul></details>` : '<p class="muted" style="margin:6px 0 0;font-size:13px">고른 공문이 모두 올라왔어요.</p>'}
+    </div>` : ''}
+    <label class="drop" id="drop">
+      <h2>공문 파일이나 ZIP 묶음을 끌어다 놓으세요</h2>
+      <p>50건씩 받은 <b>ZIP 여러 개를 한꺼번에</b> 끌어다 놓아도 돼요. 나눠서 여러 번 올려도 계속 쌓이고, 같은 파일은 한 번만 들어가요</p>
+      <div class="exts">${['ZIP', 'PDF', 'ODT', 'HWPX', 'PNG', 'JPG', 'JPEG'].map(e => `<span class="tag">${e}</span>`).join('')}</div>
+      <p class="muted" style="font-size:12px;margin-top:10px">한 번에 최대 ${LIMIT.files}개 · 합계 ${LIMIT.totalMB}MB · 파일당 ${LIMIT.fileMB}MB</p>
+      <input type="file" id="fi" multiple accept=".zip,.pdf,.odt,.hwpx,.hwp,.png,.jpg,.jpeg" hidden>
+    </label>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="demo">${short.length ? '예시: 고른 공문을 받아온 ZIP으로 체험하기' : `예시 묶음(공문 ${DEMO_FILES.length}건)으로 체험하기`}</button></div>
+    ${UP.files.length ? `
+    <div class="box" style="margin-top:22px;padding:6px 0">
+      <div class="row" style="padding:12px 20px"><b>올린 파일 ${UP.files.length}개</b>${zips.size ? `<span class="muted" style="font-size:13px">ZIP ${zips.size}개에서 풀린 파일 포함</span>` : ''}<span class="grow"></span><button class="btn sm" id="clear">모두 지우기</button></div>
+      <div class="flist">${UP.files.map((f, i) => `<div class="frow"><span class="ext">${esc(f.ext)}</span><span class="grow fname">${f.kind === '첨부' ? '<span class="tag" style="margin-right:6px">첨부</span>' : ''}${esc(f.name)}${f.from ? `<small class="muted"> · ${esc(f.from)}</small>` : ''}</span><button class="xbtn" data-rmf="${i}" aria-label="삭제">✕</button></div>`).join('')}</div>
+    </div>
+    <div class="row" style="margin-top:18px"><span class="muted" style="font-size:13px">다음 단계에서 AI가 한 번 더 확인해요</span><span class="grow"></span><button class="btn primary" id="go2">다음 · 관련 공문 고르기</button></div>` : ''}`;
+    const drop = $('#drop'), fi = $('#fi');
+    fi.onchange = () => addFiles(fi.files);
+    ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', ev => addFiles(ev.dataTransfer.files));
+    $('#duty').oninput = e => UP.duty = e.target.value;
+    $$('[data-mode]').forEach(b => b.onclick = () => { UP.mode = b.dataset.mode; render(); });
+    $('#backList')?.addEventListener('click', () => { UP.mode = 'list'; render(); });
+    $('#demo').onclick = () => {
+      if (!UP.duty.trim()) UP.duty = '연구·혁신';
+      // 고른 목록이 있으면 그 공문(+첨부)만 받아온 것처럼, 없으면 전체 예시 묶음
+      const pick = DEMO_FILES.filter(([name]) => {
+        if (!short.length) return true;
+        const f = mkFile(name);
+        return f.kind === '첨부' ? DEMO_FILES.some(([n2]) => { const p = mkFile(n2); return p.kind === '본문' && p.docNo === f.docNo && matchShort(cleanTitle(n2)); }) : !!matchShort(cleanTitle(name));
+      });
+      UP.files = pick.map(([name, lvl, meta]) => mkFile(name, { lvl: lvl || '공개', meta, from: '공문_일괄다운로드_1.zip' }));
+      render();
+    };
+    $('#clear')?.addEventListener('click', () => { UP.files = []; render(); });
+    $$('[data-rmf]').forEach(b => b.onclick = () => { UP.files.splice(+b.dataset.rmf, 1); render(); });
+    $('#go2')?.addEventListener('click', () => {
+      if (!UP.duty.trim()) return toast('어떤 업무의 공문인지 적어주세요');
+      runClassify(); UP.showOut = false; UP.step = 2; render();
+    });
+  }
+
+  if (UP.step === 2) {
+    const grp = c => UP.files.map((f, i) => ({ ...f, i })).filter(f => f.cls === c);
+    const used = UP.files.filter(f => f.use && f.cls !== 'attach').length;
+    const row = f => `
+      <div class="crow ${f.use ? '' : 'off'}">
+        <input type="checkbox" data-use="${f.i}" ${f.use ? 'checked' : ''} ${f.ext === 'HWP' ? 'disabled' : ''} aria-label="분석에 포함">
+        <div class="grow"><div class="fname">${esc(cleanTitle(f.name))}${attachCount(f) ? ` <span class="tag">첨부 ${attachCount(f)}</span>` : ''}</div><div class="why">${esc(f.why)}</div></div>
+        ${f.use ? `<span class="lvl" title="공문에 찍힌 공개구분">${['공개', '부분공개', '비공개'].map(v => `<button data-lvl="${f.i}" data-v="${v}" class="${f.lvl === v ? 'on' : ''}">${v}</button>`).join('')}</span>` : ''}
+      </div>`;
+    const ins = grp('in'), chk = grp('check'), outs = grp('out');
+    const allF = g => g.length ? `<button class="btn sm" data-fall="${g[0].cls}">${g.every(f => f.use) ? '전체 해제' : '전체 선택'}</button>` : '';
+    A.innerHTML = head + `
+    <div class="row" style="align-items:flex-start;gap:20px">
+      <div class="grow" style="min-width:300px">
+        <p style="margin:0 0 6px">AI가 공문 <b>${UP.files.filter(f => f.cls !== 'attach').length}건</b>을 읽고 <b>이 업무 담당자가 처리해야 할 공문</b>만 골랐어요.</p>
+        <p class="muted" style="margin:0;font-size:14px">다른 학교 소식, 개인 신청 연수, 홍보물처럼 처리할 일이 없는 공문은 자동으로 뺐어요. 잘못 분류된 건 체크박스로 바로잡아 주세요.</p>
+      </div>
+      ${S.profile.school ? `<span class="tag">우리 학교 · ${esc(S.profile.school)}</span>` : `<div class="field" style="min-width:240px"><label>우리 학교 이름 (다른 학교 공문 구분용)</label><input class="input" id="school" placeholder="예: 한빛중학교"></div>`}
+    </div>
+
+    <div class="cgroup"><div class="ghead"><b>반영할 공문</b><span class="cnt-pill">${ins.length}</span><span class="muted">제출·보고·개최 등 처리 요청이 있는 공문</span><span class="grow"></span>${allF(ins)}</div>${ins.map(row).join('') || '<div class="crow muted">없음</div>'}</div>
+    ${chk.length ? `<div class="cgroup review"><div class="ghead"><b>확인이 필요한 공문</b><span class="cnt-pill">${chk.length}</span><span class="muted">희망·해당 학교만 처리하는 공문이에요. 우리 학교에 해당하지 않으면 체크를 풀어주세요</span><span class="grow"></span>${allF(chk)}</div>${chk.map(row).join('')}</div>` : ''}
+    <div class="cgroup out"><div class="ghead"><b>자동 제외</b><span class="cnt-pill">${outs.length}</span><span class="muted">처리할 일이 없는 공문</span><span class="grow"></span>${UP.showOut ? allF(outs.filter(f => f.ext !== 'HWP')) : ''}${outs.length ? `<button class="btn sm" id="toggleOut">${UP.showOut ? '접기' : '목록 보기'}</button>` : ''}</div>${UP.showOut ? outs.map(row).join('') : ''}</div>
+
+    <div class="legend">
+      <b>공개구분은 왜 고르나요?</b>
+      <p><b>공개</b> 공문으로 만든 업무 카드는 이름·학교 없이 <b>내년에 같은 업무를 맡을 다른 선생님에게도</b> 보여요. <b>부분공개·비공개</b> 공문은 <b>내 로드맵에만</b> 쓰이고 다른 사람에게 보이지 않아요. 공문 오른쪽 위나 맨 아래에 찍힌 공개구분 그대로 고르면 돼요.${S.consent.share ? '' : ' (지금은 공유 동의를 하지 않아 모두 나만 봐요)'}</p>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go3" ${used ? '' : 'disabled'}>선택한 ${used}건 분석하기</button></div>`;
+    $$('[data-fall]').forEach(b => b.onclick = () => { const g = grp(b.dataset.fall).filter(f => f.ext !== 'HWP'), on = !g.every(f => f.use); g.forEach(f => { UP.files[f.i].use = on; UP.files.forEach(a => { if (parentOf(a) === UP.files[f.i]) a.use = on; }); }); render(); });
+    $$('[data-use]').forEach(c => c.onchange = () => { const f = UP.files[+c.dataset.use]; f.use = c.checked; UP.files.forEach(a => { if (parentOf(a) === f) a.use = f.use; }); render(); });
+    $$('[data-lvl]').forEach(b => b.onclick = () => { UP.files[+b.dataset.lvl].lvl = b.dataset.v; render(); });
+    $('#toggleOut')?.addEventListener('click', () => { UP.showOut = !UP.showOut; render(); });
+    $('#school')?.addEventListener('change', e => { S.profile.school = e.target.value.trim(); save(); runClassify(); render(); toast('우리 학교 이름을 저장하고 다시 분류했어요'); });
+    $('#back').onclick = () => { UP.step = 1; render(); };
+    $('#go3').onclick = () => { UP.step = 3; render(); };
+  }
+
+  if (UP.step === 3) {
+    const n = UP.files.filter(f => f.use && f.cls !== 'attach').length, na = UP.files.filter(f => f.use && f.cls === 'attach').length;
+    const ps = [['텍스트 추출', `공문 ${n}건${na ? ` + 첨부 ${na}개` : ''} · PDF · ODT · HWPX · 이미지 OCR`], ['개인정보 자동 마스킹', '이름 · 전화번호 · 이메일 · 주민번호'], ['업무·시기 구조화', '공문번호 · 업무명 · 수행 시기 · 마감일 · 근거 문장'], ['로드맵 초안 생성', '월별 카드로 배치']];
+    A.innerHTML = head + `<div class="pipeline">${ps.map((p, i) => `<div class="box pstep" id="ps${i}"><span class="ico">${i + 1}</span><div><b>${p[0]}</b><div class="muted" style="font-size:13px">${p[1]}</div></div></div>`).join('')}</div>`;
+    let i = 0;
+    const tick = () => {
+      if (S.view !== 'upload' || UP.step !== 3) return;
+      if (i > 0) { $('#ps' + (i - 1)).className = 'box pstep ok'; $('#ps' + (i - 1) + ' .ico').textContent = '✓'; }
+      if (i === ps.length) { buildDocs(); UP.step = 4; setTimeout(render, 400); return; }
+      $('#ps' + i).className = 'box pstep run'; i++; setTimeout(tick, 650);
+    };
+    tick();
+  }
+
+  if (UP.step === 4) {
+    A.innerHTML = head + `
+    <p>AI가 읽은 글자와 가린 개인정보예요. <b>진한 칸</b>이 가려진 부분이에요. 빠졌거나 잘못 가린 곳은 직접 고쳐주세요. <span class="muted">(글자를 드래그해서 선택한 뒤 ‘선택 영역 가리기’)</span></p>
+    ${UP.docs.map((d, i) => `<div class="box" style="padding:16px 18px;margin:14px 0">
+      <div class="row" style="margin-bottom:10px"><span class="ext">${esc(d.ext)}</span><b class="grow">${esc(d.title)}</b>${IMG_EXT.includes(d.ext) ? '<span class="tag" style="background:var(--gold-l);color:#8a6a2f">글자 인식이 불확실한 곳 1군데</span>' : ''}<button class="btn sm" data-mask="${i}">선택 영역 가리기</button></div>
+      <div class="doctext" contenteditable="true" data-doctext="${i}" style="max-height:240px">${d.html}</div></div>`).join('')}
+    <div class="row"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go5">확인 완료, 원문 대조하기</button></div>`;
+    $$('[data-mask]').forEach(b => b.onmousedown = e => {
+      e.preventDefault();
+      const s = window.getSelection(); if (!s.rangeCount || s.isCollapsed) return toast('가릴 글자를 먼저 드래그해 주세요');
+      const r = s.getRangeAt(0); const mk = document.createElement('mark'); mk.className = 'pii'; mk.textContent = '*'.repeat(Math.min(r.toString().length, 8));
+      r.deleteContents(); r.insertNode(mk); s.removeAllRanges(); toast('가렸어요');
+    });
+    $('#back').onclick = () => { UP.step = 2; render(); };
+    $('#go5').onclick = () => { $$('[data-doctext]').forEach(el => UP.docs[+el.dataset.doctext].html = el.innerHTML); UP.step = 5; render(); };
+  }
+
+  if (UP.step === 5) {
+    const cards = UP.docs.flatMap((d, di) => d.cards.map((c, ci) => ({ ...c, di, ci })));
+    A.innerHTML = head + `
+    <p style="margin-bottom:4px">왼쪽은 공문 원문, 오른쪽은 AI가 만든 업무 카드예요. 카드를 누르면 근거가 된 문장이 왼쪽에 표시돼요.</p>
+    <p class="muted" style="margin:0;font-size:14px"><b>참고용 날짜를 마감일로 착각</b>하지 않았는지 꼭 확인해 주세요.</p>
+    <div class="split" style="margin-top:18px">
+      <div style="position:sticky;top:90px">
+        <div class="row" style="margin-bottom:8px;gap:6px">${UP.docs.map((d, i) => `<span class="chip ${UP.sel === i ? 'on' : ''}" data-tab="${i}">${i + 1}. ${esc(d.short)}</span>`).join('')}</div>
+        <div class="doctext" id="orig">${UP.docs[UP.sel].html}</div>
+      </div>
+      <div>${cards.map(c => `
+        <div class="box xcard" data-x="${c.di}|${c.ci}">
+          <div class="row" style="gap:6px"><span class="tag">${c.di + 1}. ${esc(UP.docs[c.di].docNo)}</span><span class="tag" style="background:${UP.docs[c.di].lvl === '공개' ? 'var(--mint-2)' : 'var(--coral)'}">${UP.docs[c.di].lvl}</span></div>
+          <label class="flabel">업무명 <span>로드맵 카드 제목</span></label>
+          <input class="input" data-f="title" value="${esc(c.title)}">
+          <div class="grid2">
+            <div><label class="flabel">로드맵에 놓일 달 <span>1년 지도의 위치</span></label>
+              <select class="input" data-f="m">${[...Array(12)].map((_, i) => `<option value="${i + 1}" ${c.m === i + 1 ? 'selected' : ''}>${i + 1}월</option>`).join('')}</select></div>
+            <div><label class="flabel">마감일 <span>공문에 적힌 제출 기한</span></label>
+              <input class="input" data-f="due" value="${esc(c.due)}"></div>
+          </div>
+          <label class="flabel">처리 순서 <span>이 업무를 하는 단계 요약</span></label>
+          <input class="input" data-f="summary" value="${esc(c.summary)}">
+          ${c.warn ? `<div class="warn">${esc(c.warn)}</div>` : ''}
+        </div>`).join('')}</div>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go6">로드맵 확정</button></div>`;
+    const flash = () => { const mk = $('#orig mark.ev'); if (!mk) return; mk.scrollIntoView({ block: 'center', behavior: 'smooth' }); mk.classList.add('flash'); setTimeout(() => mk.classList.remove('flash'), 900); };
+    $$('[data-tab]').forEach(b => b.onclick = () => { UP.sel = +b.dataset.tab; render(); });
+    $$('[data-x]').forEach(card => {
+      const [di, ci] = card.dataset.x.split('|').map(Number);
+      card.onclick = e => {
+        if (e.target.closest('input,select')) return;
+        if (UP.sel !== di) { UP.sel = di; render(); $(`[data-x="${di}|${ci}"]`).classList.add('sel'); setTimeout(flash, 50); return; }
+        $$('.xcard').forEach(x => x.classList.toggle('sel', x === card)); flash();
+      };
+      $$('[data-f]', card).forEach(inp => inp.onchange = () => { UP.docs[di].cards[ci][inp.dataset.f] = inp.dataset.f === 'm' ? +inp.value : inp.value; });
+    });
+    $('#back').onclick = () => { UP.step = 4; render(); };
+    $('#go6').onclick = () => { UP.step = 6; render(); };
+  }
+
+  if (UP.step === 6) {
+    const pub = UP.docs.filter(d => d.lvl === '공개'), priv = UP.docs.filter(d => d.lvl !== '공개');
+    const n = UP.docs.reduce((a, d) => a + d.cards.length, 0);
+    const skipped = UP.files.filter(f => !f.use && f.cls !== 'attach').length;
+    A.innerHTML = head + `
+    <div class="box" style="padding:30px;max-width:680px;margin:0 auto">
+      <h2>거의 다 됐어요</h2>
+      <p>업무 카드 <b>${n}개</b>로 ‘${esc(UP.duty)}’ 로드맵을 만들어요.${skipped ? ` <span class="muted">(처리할 일이 없는 공문 ${skipped}건은 제외)</span>` : ''}</p>
+      <div class="sumrow" style="background:var(--mint-2)"><b>다른 선생님과 공유</b><span>공개 공문 ${pub.length}건 → ${S.consent.share ? `업무 카드 ${pub.reduce((a, d) => a + d.cards.length, 0)}개가 이름·학교 없이 공유돼요` : '공유 동의를 하지 않아 공유하지 않아요'}</span></div>
+      <div class="sumrow" style="background:var(--gold-l)"><b>나만 보기</b><span>부분공개·비공개 공문 ${priv.length}건 → 내 로드맵에만 쓰여요</span></div>
+      <div class="sumrow" style="background:var(--cream)"><b>올린 원본 파일</b><span>업무 카드를 만든 뒤에는 원본 파일(PDF·ODT·HWPX·이미지)이 필요 없어요. 기본으로 <b>30일 동안 보관</b>해 ‘원문 대조’에 쓰고 그 뒤 서버에서 자동으로 지워요. <b>업무 카드와 로드맵은 그대로 남아요.</b></span></div>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0 20px;font-size:14px"><input type="checkbox" id="delNow" style="width:18px;height:18px;accent-color:var(--green);margin-top:2px"><span>원본 파일을 30일 기다리지 않고 <b>지금 바로 서버에서 지우기</b><br><span class="muted" style="font-size:13px">지우면 로드맵 카드의 ‘원문 대조’에서 원문을 다시 볼 수 없어요</span></span></label>
+      <div class="row"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="confirm">확정하고 지도 보기</button></div>
+    </div>`;
+    $('#back').onclick = () => { UP.step = 5; render(); };
+    $('#confirm').onclick = () => {
+      const delNow = $('#delNow').checked;
+      let k = Object.keys(DUTIES).find(k => DUTIES[k].name === UP.duty) || dutyOfWord(UP.duty);
+      if (!k) { k = 'u_' + Date.now(); DUTIES[k] = { name: UP.duty, emoji: '', aliases: [UP.duty], related: [], tasks: [] }; ALL_KW.push(UP.duty); }
+      // 같은 공문으로 만든 ‘제목 기반’ 카드는 자세한 카드로 교체
+      const same = t => UP.docs.some(d => { const a = normT(d.title), b = normT(t.title); return a.includes(b) || b.includes(a); });
+      const prev = ((S.uploads[k] || {}).tasks || []).filter(t => !(t.quick && same(t)));
+      const tasks = UP.docs.flatMap(d => d.cards.map(c => ({
+        id: 'u' + Math.random().toString(36).slice(2, 8), m: c.m, week: c.week, title: c.title, summary: `${c.summary} · 마감 ${c.due}`,
+        org: 'upload', docNo: d.docNo, date: d.date, verified: 1, evidence: c.ev, tips: []
+      })));
+      S.uploads[k] = { name: DUTIES[k].name, tasks: [...prev, ...tasks] };
+      delete S.mine[k];
+      if (!S.tags.some(t => dutyOfWord(t) === k)) S.tags.push(DUTIES[k].aliases[0]);
+      S.month = tasks[0]?.m || null; S.edit = false;
+      const docsNow = UP.docs;
+      UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
+      // 공개 공문으로 만든 카드만, 공유에 동의했고 로그인했을 때 다른 선생님과 공유
+      const pub = S.consent.share ? docsNow.filter(d => d.lvl === '공개').flatMap(d => d.cards.map(c => ({ title: c.title, m: c.m, week: c.week, summary: `${c.summary} · 마감 ${c.due}`, docNo: d.docNo, date: d.date, evidence: c.ev }))) : [];
+      save(); go('roadmap'); toast(delNow ? '로드맵을 만들고 원본 파일은 지웠어요' : '로드맵을 만들었어요');
+      if (pub.length && window.cloudShareCards && window.cloudUser && window.cloudUser()) window.cloudShareCards(DUTIES[k].name, pub).then(n => n && toast(`공개 공문 카드 ${n}개를 다음 담당자들과 공유했어요`));
+    };
+  }
+}
+
+function buildDocs() {
+  UP.docs = UP.files.filter(f => f.use && f.ext !== 'HWP' && f.cls !== 'attach').map((f, i) => {
+    const tp = f.meta || DOC_TPL[i % DOC_TPL.length];
+    const title = cleanTitle(f.name), d = UP.duty;
+    const docNo = f.docNo ? `${S.profile.office} ${f.docNo}` : `${S.profile.office} 교육지원과-${tp.no}`;
+    const task = title.replace(/^20\d\d(학년도)?\s*/, '').replace(/\s*\((희망교 대상|해당교|내부결재)\)/, '').replace(/\s*(안내|요청|알림)$/, '');
+    const html = `수신  수신자 참조
+(경유)
+제목  ${esc(title)}
+
+1. 관련: ${esc(S.profile.sido)}교육청 ${esc(d)} 기본계획(2026.02.10.)
+2. 2025학년도 운영 결과(2025. 12. 26. 보고)를 바탕으로 2026학년도 업무를 다음과 같이 안내합니다.
+3. <mark class="ev">${esc(tp.ev)}</mark>
+4. 문의: 장학사 <mark class="pii">김**</mark> (☎ <mark class="pii">0**-***-****</mark>, <mark class="pii">*****@korea.kr</mark>)
+
+붙임  1. 서식 1부.  끝.
+
+${esc(S.profile.office)}교육장
+시행 ${esc(docNo)} (${tp.dt})  공개구분: ${f.lvl}`;
+    return {
+      file: f.name, title, short: title.length > 12 ? title.slice(0, 11) + '…' : title, ext: f.ext, lvl: f.lvl, docNo, date: tp.dt, html,
+      cards: [{ title: task, m: tp.m, week: tp.week, due: tp.due, summary: tp.sum, ev: tp.ev, warn: tp.warn }]
+    };
+  });
+  UP.sel = 0;
+}
+
+/* ================= 4. 메시지 → 캘린더 ================= */
+let MSG = { tab: 'text', text: '', imgs: [], result: null, registered: [], noClean: false, edited: false, mapDuty: '' };
+const SAMPLE_MSG = `[교감] 연구부장님, 바쁘신데 부탁 하나 드립니다.
+1) 2학기 교원학습공동체 운영 실적을 10월 17일까지 업무관리시스템에 탑재해 주세요.
+2) 수업공개의 날 참관록 양식 수정본을 이번 주 금요일까지 메신저로 회신 바랍니다.
+3) 교육과정 만족도 설문 문항은 다음 주 수요일 부장회의 전까지 준비 부탁드려요.
+감사합니다.`;
+const MAX_IMGS = 10;
+
+/* ---- 캡처 이미지 글자 읽기 (Tesseract.js · 브라우저 안에서 처리, 이미지는 외부로 보내지 않음) ---- */
+let OCR_WORKER = null;
+const OCR_STAGE = { 'loading tesseract core': '도구 불러오는 중', 'initializing tesseract': '준비 중', 'loading language traineddata': '한국어 데이터 받는 중', 'initializing api': '준비 중', 'recognizing text': '글자 읽는 중' };
+
+// 여러 장을 받아 목록에 더하고, 아직 안 읽은 것부터 차례로 읽음
+function addMsgImages(files) {
+  const ok = [...files].filter(f => f && /^image\/(png|jpe?g)$/.test(f.type));
+  if (!ok.length) return toast('PNG·JPG 이미지만 읽을 수 있어요');
+  if (MSG.imgs.length + ok.length > MAX_IMGS) return toast(`한 번에 ${MAX_IMGS}장까지 읽을 수 있어요`);
+  Promise.all(ok.map(f => new Promise(res => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(f); }))).then(srcs => {
+    srcs.forEach(src => MSG.imgs.push({ id: 'i' + Math.random().toString(36).slice(2, 8), src, raw: null }));
+    MSG.tab = 'img'; MSG.result = null; render(); runOcrQueue();
+  });
+}
+// 작은 글씨를 잘 읽도록 2배로 키우고 흑백·대비 보정
+function prepImage(src) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const k = im.width < 1600 ? 2 : 1, c = document.createElement('canvas');
+      c.width = im.width * k; c.height = im.height * k;
+      const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.25)'; x.drawImage(im, 0, 0, c.width, c.height);
+      res(c);
+    };
+    im.onerror = rej; im.src = src;
+  });
+}
+
+// 메신저 잡음 정리: 시간·날짜·읽음 표시·이름만 있는 줄·버튼 글자·기호 줄을 빼고, 줄 끝 시간 표시는 떼어냄
+const UI_WORDS = /^(답장|전달|복사|삭제|공감|더보기|저장|저장하기|다운로드|첨부|첨부파일|보내기|전송|검색|닫기|확인|취소|로그인|메뉴|설정|대화|알림|파일|사진|이모티콘|읽음|안읽음|이름|표시|중|Google)$/;
+function cleanOcr(t) {
+  const raw = t.split('\n').map(l => l.replace(/[|¦]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const keep = [], removed = [];
+  raw.forEach(l0 => {
+    const l = l0.replace(/^\[?(오전|오후)\s*\d{1,2}[:：.]\d{2}\]?\s*/, '').replace(/\s*\[?(오전|오후)\s*\d{1,2}[:：.]\d{2}\]?$/, '')
+      .replace(/\s*(안\s?읽음|읽음)\s*\d*$/, '').replace(/^\d{1,3}\s+(?=[가-힣[(])/, '').trim();
+    const sig = (l.match(/[가-힣0-9A-Za-z]/g) || []).length;
+    const noise = sig < 3 || sig / l.length < 0.5
+      || /^\d{4}\s*[.\-년]\s*\d{1,2}\s*[.\-월]\s*\d{1,2}\s*일?\s*(\(?[월화수목금토일]\)?(요일)?)?$/.test(l)
+      || /^\d{1,3}$/.test(l)
+      || l.split(/\s+/).every(w => UI_WORDS.test(w))
+      || /^[가-힣]{2,4}(\s?(선생님|교감|교장|부장|주무관|님))?$/.test(l);
+    noise ? removed.push(l0) : keep.push(l);
+  });
+  return { raw: raw.join('\n'), text: keep.join('\n'), removed };
+}
+// 이미지 순서대로 읽은 글자를 이어 붙임 (정리본 또는 원문)
+function combineMsg() {
+  MSG.text = MSG.imgs.filter(i => i.raw != null).map(i => MSG.noClean ? i.raw : i.clean).filter(Boolean).join('\n');
+  MSG.edited = false;
+}
+const ocrConf = () => { const d = MSG.imgs.filter(i => i.conf != null); return d.length ? Math.round(d.reduce((a, i) => a + i.conf, 0) / d.length) : null; };
+const ocrRemoved = () => MSG.imgs.reduce((a, i) => a.concat(i.removed || []), []);
+const setOcrBar = () => {
+  const bar = $('#ocrBar'), lab = $('#ocrMsg'); if (!MSG.ocr) return;
+  if (bar) bar.style.width = MSG.ocr.pct + '%';
+  if (lab) lab.textContent = `${MSG.ocr.idx}/${MSG.ocr.total}장 · ${MSG.ocr.msg} ${MSG.ocr.pct}%`;
+};
+async function runOcrQueue() {
+  if (MSG.ocr) return;   // 이미 읽는 중이면 그 반복이 새 이미지까지 이어서 읽음
+  if (!window.Tesseract) { toast('글자 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
+  const run = MSG.ocrRun = (MSG.ocrRun || 0) + 1;
+  MSG.ocr = { pct: 0, msg: '준비 중', idx: 1, total: MSG.imgs.length }; render();
+  try {
+    if (!OCR_WORKER) OCR_WORKER = await Tesseract.createWorker(['kor', 'eng'], 1, {
+      logger: m => { if (!MSG.ocr) return; Object.assign(MSG.ocr, { pct: Math.round((m.progress || 0) * 100), msg: OCR_STAGE[m.status] || '처리 중' }); setOcrBar(); }
+    });
+    let todo;
+    while ((todo = MSG.imgs.filter(i => i.raw == null)).length) {
+      if (run !== MSG.ocrRun) return;
+      const im = todo[0];
+      Object.assign(MSG.ocr, { pct: 0, msg: '글자 읽는 중', idx: MSG.imgs.indexOf(im) + 1, total: MSG.imgs.length }); setOcrBar();
+      const { data } = await OCR_WORKER.recognize(await prepImage(im.src));
+      if (run !== MSG.ocrRun) return;   // 그 사이 이미지를 모두 지웠으면 버림
+      const c = cleanOcr(data.text);
+      Object.assign(im, { raw: c.raw, clean: c.text, removed: c.removed, conf: Math.round(data.confidence) });
+    }
+    combineMsg();
+    toast(MSG.text ? `이미지 ${MSG.imgs.length}장에서 글자를 읽었어요. 틀린 곳이 있으면 고쳐주세요` : '읽을 수 있는 글자가 없어요');
+  } catch (e) {
+    if (run !== MSG.ocrRun) return;
+    console.error(e);
+    MSG.imgs.forEach(i => { if (i.raw == null) Object.assign(i, { raw: '', clean: '', removed: [], conf: null }); });
+    combineMsg(); toast('글자를 읽지 못했어요. ‘텍스트 붙여넣기’를 이용해 주세요');
+  }
+  MSG.ocr = null; if (S.view === 'message') render();
+}
+// 메시지 화면에서 Ctrl+V로 캡처 이미지 붙여넣기 (여러 장이면 추가)
+document.addEventListener('paste', e => {
+  if (S.view !== 'message') return;
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (!files.length) return;
+  e.preventDefault(); addMsgImages(files);
+});
+
+// 프로토타입용 규칙 기반 추출 (실제 버전은 LLM이 담당)
+//  - 동사가 있는 요청 문장, 또는 날짜가 적힌 줄(목록 · "항목 : 날짜")을 할 일로 봄
+//  - 날짜: 12월 2일 · 12/2 · 11.28. · 12. 2.(수) · 오늘/내일/모레 · 이번 주 금요일
+//  - 시간: 저녁 6시 · 오후 3시 30분 · 14:00 · 저녁(→18시)
+function parseMessage(text) {
+  const mk = (mo, d) => { const y = TODAY.getFullYear(); let dt = new Date(y, mo - 1, d); if (dt < addDays(-60)) dt = new Date(y + 1, mo - 1, d); return dt; };
+  const DATE_RE = /(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?<![\d.])(\d{1,2})\s*[./]\s*(\d{1,2})(?![\d])\.?/;
+  const findDate = s => {
+    const m = s.match(DATE_RE);
+    if (m) { const mo = +(m[1] || m[3]), d = +(m[2] || m[4]); if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return [mk(mo, d), 'high']; }
+    if (/오늘/.test(s)) return [addDays(0), 'high'];
+    if (/내일/.test(s)) return [addDays(1), 'high'];
+    if (/모레/.test(s)) return [addDays(2), 'high'];
+    const w = s.match(/(이번\s*주|금주|다음\s*주|차주)\s*([월화수목금토일])요일/);
+    if (w) {
+      const tgt = ('월화수목금토일').indexOf(w[2]); const base = /다음|차주/.test(w[1]) ? 7 : 0;
+      const mon = (TODAY.getDay() + 6) % 7; return [addDays(base - mon + tgt), 'mid'];
+    }
+    return null;
+  };
+  const findTime = s => {
+    let m = s.match(/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/);
+    if (m) return `${m[1].padStart(2, '0')}:${m[2]}`;
+    m = s.match(/(오전|오후|아침|저녁|밤|낮)?\s*(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|(반))?/);
+    if (m) {
+      let h = +m[2]; const mi = m[4] ? 30 : +(m[3] || 0);
+      if (/오후|저녁|밤/.test(m[1] || '') && h < 12) h += 12;
+      if (!m[1] && h >= 1 && h <= 6) h += 12;   // '6시'만 있으면 업무 맥락상 오후로 봄
+      if (h > 23 || mi > 59) return '';
+      return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+    }
+    if (/저녁/.test(s)) return '18:00';
+    if (/오후/.test(s)) return '14:00';
+    if (/오전|아침/.test(s)) return '09:00';
+    return '';
+  };
+  const verbs = /(제출|작성|입력|회신|보고|해\s*주|바랍니다|부탁드려요|부탁드립니다|부탁해요|올려|올리|업로드|게시|공개|탑재|준비|확인|검토|취합|마감|발송|신청)/;
+  const out = [];
+  text.split(/\n+/).map(s => s.trim()).filter(Boolean).forEach(raw => {
+    if (/^(감사|수고)/.test(raw) || raw.length < 4) return;
+    let line = raw.replace(/^@\S+\s*/, '')                      // @이름 멘션
+      .replace(/^[\[(（【].*?[\])）】]\s*/, '')                  // [교무부] 같은 머리표
+      .replace(/^\d+\s*[).]\s*(?!\d)/, '')                       // 1. 2) 목록 번호
+      .replace(/^[-•·▶▷■□○●]\s*/, '');
+    const fd = findDate(line);
+    if (!fd && !verbs.test(line)) return;
+    if (!fd && raw.length < 8) return;
+    if (/수정합니다|변경합니다|안내합니다|알려드립니다|공유합니다|부탁\s*하나|^\S+님,/.test(line) && !fd) return;   // 머리말
+    const time = findTime(line);
+    let note = '';
+    const arrow = line.split(/\s*(?:>>|=>|→|->)\s*/);
+    if (arrow.length > 1) { line = arrow[0]; note = arrow.slice(1).join(' ').trim(); }
+    // "항목 : 날짜" 꼴이면 앞쪽을 제목으로
+    const colon = line.match(/^(.+?)\s*[:：]\s*(.+)$/);
+    let title = colon && findDate(colon[2]) ? colon[1] : line;
+    title = title
+      .replace(DATE_RE, '')
+      .replace(/\(\s*[월화수목금토일]\s*\)/g, '')
+      .replace(/(이번|다음)\s*주\s*[월화수목금토일]요일|(금주|차주)\s*[월화수목금토일]요일|내일|오늘|모레/g, '')
+      .replace(/(오전|오후|아침|저녁|밤|낮)?\s*\d{1,2}\s*시(\s*\d{1,2}\s*분|\s*반)?|(?<!\d)\d{1,2}:\d{2}|저녁|오전|오후/g, '')
+      .replace(/\s*(까지|전까지|에)\s*/g, ' ')
+      .replace(/\s*(해\s*주세요|해\s*주시기 바랍니다|바랍니다|부탁드려요|부탁드립니다|부탁해요|주세요)[.!]?\s*$/, '')
+      .replace(/[.!,\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
+    if (!title && note) title = note.replace(/\s*(부탁해요|부탁드려요|부탁드립니다|해\s*주세요)[.!]?$/, '');
+    if (!title) return;
+    if (title.length > 42) title = title.slice(0, 41) + '…';
+    const why = fd ? (fd[1] === 'high' ? '날짜가 명시됨' : '요일 표현을 날짜로 환산') : '마감일 언급이 없어 1주 뒤로 추정';
+    out.push({ title, date: fd ? ymd(fd[0]) : ymd(addDays(7)), time, conf: fd ? fd[1] : 'low',
+      why: why + (time ? ` · ${time}` : '') + (note ? ` · 메모: ${note.slice(0, 30)}` : '') });
+  });
+  return out;
+}
+function gcalUrl(it) {
+  const n = new Date(it.date + 'T00:00:00'); n.setDate(n.getDate() + 1);
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: `[마감] ${it.title}`, dates: `${it.date.replace(/-/g, '')}/${ymd(n).replace(/-/g, '')}`, details: '에듀-루트에서 등록한 업무 마감일입니다. (알림: D-3, D-1, 당일)' });
+  return 'https://calendar.google.com/calendar/render?' + p.toString();
+}
+// 로드맵에 넣을 업무 후보: 검색한 업무 먼저, 그다음 나머지
+const mapDutyKeys = () => [...new Set([...selectedDuties(), ...Object.keys(DUTIES)])];
+
+function viewMessage() {
+  const r = MSG.result, imgs = MSG.imgs, removed = ocrRemoved(), conf = ocrConf();
+  if (!MSG.mapDuty || !DUTIES[MSG.mapDuty]) MSG.mapDuty = mapDutyKeys()[0];
+  $('#app').innerHTML = `
+  <span class="sticker">업무 메시지 → 캘린더</span>
+  <h1 style="margin-top:12px;font-size:clamp(28px,4vw,42px)">메시지만 넣으면 할 일과 마감일을 뽑아드려요</h1>
+  <p class="muted">메신저 내용을 붙여넣거나 캡처 이미지(PNG·JPG·JPEG)를 올려주세요.</p>
+  <div class="msg-grid" style="margin-top:18px">
+    <div class="box msg-in">
+      <div class="tabs"><span class="chip ${MSG.tab === 'text' ? 'on' : ''}" data-tab="text">텍스트 붙여넣기</span><span class="chip ${MSG.tab === 'img' ? 'on' : ''}" data-tab="img">캡처 이미지${imgs.length ? ` ${imgs.length}` : ''}</span></div>
+      ${MSG.tab === 'text' ? `<textarea class="input" id="mt" placeholder="교감선생님 메시지를 여기에 붙여넣으세요">${esc(MSG.text)}</textarea>
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="sample">예시 메시지</button><span class="grow"></span><button class="btn primary" id="an">분석하기</button></div>`
+      : imgs.length ? `
+        <div class="thumbs">
+          ${imgs.map((im, i) => `<div class="thumb-wrap">
+            <img class="thumb" src="${im.src}" alt="캡처 ${i + 1}">
+            <span class="thumb-n">${i + 1}</span>${im.raw == null ? '<span class="thumb-wait">읽는 중</span>' : ''}
+            <button class="thumb-x" data-imgdel="${im.id}" title="이 이미지 지우기" aria-label="이 이미지 지우기">✕</button>
+          </div>`).join('')}
+          ${imgs.length < MAX_IMGS ? `<label class="thumb-add" title="이미지 추가">＋<span>이미지 추가</span><input type="file" id="mi" multiple accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden></label>` : ''}
+        </div>
+        <div class="row" style="gap:8px;margin:8px 0 14px"><span class="muted" style="font-size:12px">메시지가 길면 여러 장으로 나눠 올려도 돼요. 번호 순서대로 이어 붙여 읽어요 · Ctrl+V로도 추가돼요</span><span class="grow"></span><button class="btn sm" id="imgClear">모두 지우기</button></div>
+        ${MSG.ocr ? `<div class="ocr-run"><div class="row" style="justify-content:space-between"><b>이미지에서 글자를 읽는 중…</b><span class="muted" id="ocrMsg">${MSG.ocr.idx}/${MSG.ocr.total}장 · ${esc(MSG.ocr.msg)} ${MSG.ocr.pct}%</span></div>
+          <div class="progress" style="margin-top:10px"><i id="ocrBar" style="width:${MSG.ocr.pct}%"></i></div>
+          <p class="muted" style="font-size:12px;margin:8px 0 0">처음 한 번은 한국어 글자 데이터(약 10MB)를 내려받느라 시간이 조금 걸려요</p></div>` : `
+        <div class="field"><label style="font-size:13px">이미지에서 읽은 글자 <span class="muted">(${imgs.length}장${conf != null ? ` · 인식 정확도 약 ${conf}%` : ''} · 틀린 글자는 고친 뒤 분석하세요)</span></label><textarea class="input" id="ocr" style="min-height:180px">${esc(MSG.text)}</textarea></div>
+        ${removed.length ? `<div class="noise">
+          <div class="row" style="gap:8px"><span>${MSG.noClean ? `메신저 잡음 ${removed.length}줄을 <b>정리하지 않은</b> 원문이에요` : `메신저 잡음 <b>${removed.length}줄</b>(시간·이름·버튼 글자 등)을 정리했어요`}</span><span class="grow"></span><button class="btn sm" id="toggleClean">${MSG.noClean ? '다시 정리하기' : '정리 전 원문 보기'}</button></div>
+          ${MSG.noClean ? '' : `<details><summary>정리한 줄 보기</summary><ul>${removed.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>`}
+        </div>` : ''}
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="reocr">다시 읽기</button><span class="grow"></span><button class="btn primary" id="an">분석하기</button></div>`}` : `
+        <label class="drop" style="padding:26px"><b>캡처 이미지 선택</b><div class="muted" style="font-size:13px">PNG · JPG · JPEG · 여러 장 가능(최대 ${MAX_IMGS}장)</div><input type="file" id="mi" multiple accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden></label>
+        <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">캡처한 뒤 이 화면에서 <b>Ctrl+V</b>로 바로 붙여넣어도 돼요 · 이미지는 이 컴퓨터 안에서만 읽고 어디로도 보내지 않아요</p>`}
+    </div>
+    <div>
+      ${!r ? `<div class="box empty-state"><h3>분석 결과가 여기에 나와요</h3><p class="muted">① 내가 해야 할 업무 ② 마감 기한으로 <span class="nb">정리해 드려요</span></p></div>` : `
+      <h2 style="margin-bottom:12px">AI 분석 결과 ${r.length}건</h2>
+      ${!r.length ? '<div class="box" style="padding:16px;margin-bottom:12px">업무 요청 문장을 찾지 못했어요. 문장을 조금 더 넣거나 직접 추가해 주세요.</div>' : ''}
+      ${r.map((it, i) => `<div class="box res-row">
+        <button class="tool del res-x" data-rdel="${i}" title="이 할 일 빼기" aria-label="이 할 일 빼기">✕</button>
+        <span class="n">${i + 1}</span>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="field"><label style="font-size:12px;margin:0">① 할 일</label><input class="input" data-ri="${i}" data-f="title" value="${esc(it.title)}" style="padding:7px 10px;border-width:2px"></div>
+          <div class="row" style="gap:8px"><div class="field"><label style="font-size:12px;margin:0">② 마감일</label><input type="date" class="input" data-ri="${i}" data-f="date" value="${it.date}" style="padding:6px 10px;border-width:2px;width:auto"></div><div class="field"><label style="font-size:12px;margin:0">시간</label><input type="time" class="input" data-ri="${i}" data-f="time" value="${it.time || ''}" style="padding:6px 10px;border-width:2px;width:auto"></div>
+            <span class="conf ${it.conf}">${{ high: '확실', mid: '추정', low: '확인 필요' }[it.conf]}</span><span class="muted" style="font-size:12px">${it.why}</span></div>
+        </div></div>`).join('')}
+      <button class="addcard" id="radd" style="min-height:56px;width:100%;margin-bottom:12px;background:transparent">＋ 할 일 직접 추가</button>
+      ${r.length ? `
+      <div class="tomap">
+        <label><input type="checkbox" id="toMap" ${S.msgToMap ? 'checked' : ''}> <b>로드맵에도 카드로 추가</b></label>
+        <select class="input" id="mapDuty" ${S.msgToMap ? '' : 'disabled'}>${mapDutyKeys().map(k => `<option value="${k}" ${k === MSG.mapDuty ? 'selected' : ''}>${esc(DUTIES[k].name)} 지도</option>`).join('')}</select>
+        <p class="muted">켜면 마감일이 있는 달의 로드맵에 ‘메시지’ 카드로도 들어가요. 설정은 기억해 둬요.</p>
+      </div>
+      <button class="btn primary" id="reg" style="width:100%;padding:14px;font-size:16px">${window.cloudUser && window.cloudUser() ? '구글 캘린더에 자동 등록' : '마감 저장하기'}${S.msgToMap ? ' + 로드맵 추가' : ''}</button>
+      <p class="muted" style="font-size:13px;margin:8px 0 0;text-align:center">${window.cloudUser && window.cloudUser() ? '알림: 3일 전 · 1일 전 · 1시간 전' : '오른쪽 위 ‘Google로 로그인’을 하면 구글 캘린더에 자동으로 들어가요'}</p>` : ''}`}
+      ${MSG.registered.length ? `<div class="box gcal" style="margin-top:22px">
+        <div class="gcal-h"><span>저장한 마감</span><span style="font-size:12px">구글 캘린더</span></div>
+        ${MSG.registered.map(it => { const d = new Date(it.date + 'T00:00:00'); return `<div class="gcal-ev"><div class="d">${d.getDate()}<small>${d.getMonth() + 1}월</small></div>
+          <div class="grow"><b>[마감] ${esc(it.title)}</b><div class="bell-chips">${it.eventId ? '<span style="background:var(--green);color:#fff">구글 캘린더 등록됨</span><span>3일 전</span><span>1일 전</span><span>1시간 전</span>' : it.pending ? '<span>등록하는 중…</span>' : '<span>이 앱에만 저장</span>'}${it.map ? `<span style="background:var(--mint-2);color:var(--sb)">${esc(it.map)} 지도에도 추가</span>` : ''}</div></div>
+          ${it.eventId ? '' : `<a class="btn sm" href="${gcalUrl(it)}" target="_blank" rel="noopener">캘린더에 직접 추가 ↗</a>`}</div>`; }).join('')}
+      </div>` : ''}
+    </div>
+  </div>`;
+  $$('[data-tab]').forEach(b => b.onclick = () => { MSG.tab = b.dataset.tab; render(); });
+  $('#sample')?.addEventListener('click', () => { MSG.text = SAMPLE_MSG; render(); });
+  $('#mt')?.addEventListener('input', e => MSG.text = e.target.value);
+  $('#mi')?.addEventListener('change', e => addMsgImages(e.target.files));
+  $('#reocr')?.addEventListener('click', () => { MSG.imgs.forEach(i => i.raw = null); MSG.result = null; runOcrQueue(); });
+  $('#toggleClean')?.addEventListener('click', () => { MSG.noClean = !MSG.noClean; combineMsg(); MSG.result = null; render(); });
+  // 이미지 지우기 · 모두 지우기 (알림의 ‘되돌리기’로 되살림)
+  const dropImgs = (ids, label) => {
+    const prev = { imgs: [...MSG.imgs], text: MSG.text, result: MSG.result, edited: MSG.edited };
+    const wasEdited = MSG.edited;
+    MSG.imgs = MSG.imgs.filter(i => !ids.includes(i.id)); MSG.result = null;
+    if (!MSG.imgs.length) { MSG.ocrRun = (MSG.ocrRun || 0) + 1; MSG.ocr = null; }
+    if (!MSG.ocr) combineMsg();
+    render();
+    toast(wasEdited ? `${label} · 직접 고친 글자는 이미지 기준으로 다시 맞췄어요` : label, () => {
+      MSG.imgs = prev.imgs; MSG.text = prev.text; MSG.result = prev.result; MSG.edited = prev.edited; render();
+      if (MSG.imgs.some(i => i.raw == null)) runOcrQueue();
+    });
+  };
+  $$('[data-imgdel]').forEach(b => b.onclick = () => dropImgs([b.dataset.imgdel], '이미지를 지웠어요'));
+  $('#imgClear')?.addEventListener('click', () => dropImgs(MSG.imgs.map(i => i.id), `이미지 ${MSG.imgs.length}장을 모두 지웠어요`));
+  $$('[data-rdel]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.rdel, it = MSG.result[i];
+    MSG.result.splice(i, 1); render();
+    toast('할 일을 뺐어요', () => { MSG.result.splice(i, 0, it); render(); });
+  });
+  $('#radd')?.addEventListener('click', () => {
+    MSG.result.push({ title: '', date: ymd(addDays(7)), conf: 'low', why: '직접 추가 · 마감일을 정해주세요' }); render();
+    $(`[data-ri="${MSG.result.length - 1}"][data-f="title"]`)?.focus();
+  });
+  $('#ocr')?.addEventListener('input', e => { MSG.text = e.target.value; MSG.edited = true; });
+  $('#an')?.addEventListener('click', () => {
+    const src = (MSG.tab === 'text' ? $('#mt') : $('#ocr')).value;
+    if (!src.trim()) return toast('메시지를 먼저 넣어주세요');
+    MSG.text = src; MSG.result = parseMessage(src); render(); toast(`할 일 ${MSG.result.length}건을 찾았어요`);
+  });
+  $$('[data-ri]').forEach(inp => inp.onchange = () => MSG.result[+inp.dataset.ri][inp.dataset.f] = inp.value);
+  $('#toMap')?.addEventListener('change', e => { S.msgToMap = e.target.checked; save(); render(); });
+  $('#mapDuty')?.addEventListener('change', e => { MSG.mapDuty = e.target.value; });
+  $('#reg')?.addEventListener('click', () => {
+    if (MSG.result.some(it => !it.title.trim())) return toast('할 일이 비어 있는 줄이 있어요. 채우거나 ✕로 빼주세요');
+    const items = MSG.result.map(it => ({ ...it }));
+    // 로그인했으면 실제 구글 캘린더에 등록 (권한 창이 필요하면 이 클릭 안에서 바로 열려야 해서 가장 먼저 부름)
+    const cal = window.cloudUser && window.cloudUser() ? window.cloudAddEvents(items) : null;
+    const k = S.msgToMap ? MSG.mapDuty : null;
+    snapshot(k ? '마감 저장 + 로드맵 추가' : '마감 저장');
+    const ids = items.map(() => 'd' + Math.random().toString(36).slice(2, 8));
+    items.forEach((it, i) => {
+      S.deadlines.push({ id: ids[i], title: it.title, date: it.date, time: it.time || '', src: '업무 메시지' });
+      if (k) {
+        const d = new Date(it.date + 'T00:00:00');
+        mineOf(k).push({ id: 'm' + Math.random().toString(36).slice(2, 8), m: d.getMonth() + 1, week: `${Math.min(4, Math.ceil(d.getDate() / 7))}주`,
+          title: it.title, summary: `업무 메시지에서 추가 · 마감 ${fmtD(it.date)}`, custom: true, fromMsg: true, tips: [], verified: 0 });
+      }
+      it.map = k ? DUTIES[k].name : ''; it.pending = !!cal;
+      MSG.registered.push(it);
+    });
+    if (k && !S.tags.some(t => dutyOfWord(t) === k)) S.tags.push(DUTIES[k].aliases[0]);
+    const n = items.length;
+    MSG.result = null; save(); render();
+    if (!cal) return toast(`마감 ${n}건을 저장했어요. Google로 로그인하면 구글 캘린더에도 자동으로 들어가요`, true);
+    toast('구글 캘린더에 등록하는 중…');
+    cal.then(r => {
+      items.forEach((it, i) => { it.pending = false; const d = S.deadlines.find(x => x.id === ids[i]); if (d && it.eventId) d.eventId = it.eventId; });
+      save(); if (S.view === 'message' || S.view === 'deadlines') render();
+      if (r.ok) toast(`구글 캘린더에 ${r.ok}건 등록했어요 · 알림 3일 전, 1일 전, 당일 오전 8시${r.fail ? ` (${r.fail}건 실패)` : ''}`);
+      else toast(r.auth ? '구글 캘린더에 등록하지 못했어요. 마감은 이 앱에 저장돼 있어요' : '캘린더 권한을 받지 못해 이 앱에만 저장했어요');
+    });
+  });
+}
+
+/* ================= 5. 내 마감 ================= */
+let DL_EDIT = null;
+function viewDeadlines() {
+  const list = [...S.deadlines].sort((a, b) => a.date.localeCompare(b.date));
+  $('#app').innerHTML = `
+  <span class="sticker">내 마감</span>
+  <h1 style="margin:12px 0 6px;font-size:clamp(28px,4vw,42px)">놓치면 안 되는 마감 ${list.length}건</h1>
+  <p class="muted" style="margin:0 0 18px;font-size:13px">✎로 고치고 ✕로 지워요 · Ctrl+Z 되돌리기</p>
+  ${!list.length ? `<div class="box empty-state"><h3>등록된 마감이 없어요</h3><button class="btn primary" data-go="message">메시지로 마감 등록하기</button></div>` : ''}
+  ${list.map(d => {
+    const n = dday(d.date), cls = n < 0 ? 'past' : n <= 3 ? 'hot' : '';
+    if (DL_EDIT === d.id) return `
+    <form class="box dl dl-edit" data-dlform="${d.id}">
+      <div class="dday ${cls}">${n < 0 ? '지남' : n === 0 ? 'D-DAY' : 'D-' + n}</div>
+      <div class="row" style="gap:8px"><input class="input grow" name="title" value="${esc(d.title)}" style="min-width:200px"><input type="date" class="input" name="date" value="${d.date}" style="width:auto"></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn sm" data-dlcancel>취소</button><button class="btn sm primary">저장</button></div>
+    </form>`;
+    return `
+    <div class="box dl">
+      <div class="dday ${cls}">${n < 0 ? '지남' : n === 0 ? 'D-DAY' : 'D-' + n}</div>
+      <div><b style="font-size:17px">${esc(d.title)}</b><div class="muted" style="font-size:13px">${fmtD(d.date)} · 출처: ${esc(d.src)} ${n >= 0 && n <= 3 ? '· <b style="color:var(--red)">알림 발송 중</b>' : ''}</div></div>
+      <div class="row" style="gap:4px">${d.eventId ? '<span class="tag" style="background:var(--mint-2);color:var(--sb)">구글 캘린더 등록됨</span>' : `<a class="btn sm" href="${gcalUrl(d)}" target="_blank" rel="noopener">캘린더에 추가 ↗</a>`}
+        <button class="tool" data-dledit="${d.id}" title="고치기" aria-label="고치기">✎</button>
+        <button class="tool del" data-dldel="${d.id}" title="지우기" aria-label="지우기">✕</button>
+        <button class="btn sm primary" data-fin="${d.id}">✓ 완료</button></div>
+    </div>`; }).join('')}
+  <p class="muted" style="font-size:13px;margin-top:20px">알림 규칙: 마감 D-3부터 상단 배너 + 캘린더 알림(3일 전 · 1일 전 · 당일)</p>`;
+  const find = id => S.deadlines.find(d => d.id === id);
+  $$('[data-fin]').forEach(b => b.onclick = () => { const d = find(b.dataset.fin); snapshot(`‘${d.title}’ 완료`); S.deadlines = S.deadlines.filter(x => x !== d); save(); render(); toast('마감 업무를 완료했어요', true); });
+  $$('[data-dldel]').forEach(b => b.onclick = () => { const d = find(b.dataset.dldel); snapshot(`‘${d.title}’ 삭제`); S.deadlines = S.deadlines.filter(x => x !== d); save(); render(); toast('마감을 지웠어요', true); });
+  $$('[data-dledit]').forEach(b => b.onclick = () => { DL_EDIT = b.dataset.dledit; render(); $('[data-dlform] input')?.focus(); });
+  $$('[data-dlform]').forEach(f => {
+    f.onsubmit = e => {
+      e.preventDefault();
+      const d = find(f.dataset.dlform), title = $('[name=title]', f).value.trim(), date = $('[name=date]', f).value;
+      if (!title || !date) return toast('할 일과 날짜를 모두 채워주세요');
+      snapshot(`‘${d.title}’ 수정`); Object.assign(d, { title, date }); DL_EDIT = null; save(); render(); toast('마감을 고쳤어요', true);
+    };
+    $('[data-dlcancel]', f).onclick = () => { DL_EDIT = null; render(); };
+    f.onkeydown = e => { if (e.key === 'Escape') { DL_EDIT = null; render(); } };
+  });
+}
+
+/* ---------------- 렌더 · 시작 ---------------- */
+// 가운뎃점 바로 뒤에서 줄이 바뀌지 않게 (편성·운영 → 한 덩어리)
+function keepDots(root) {
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) if (/[^\s\u2060]·[^\s\u2060]/.test(n.textContent)) n.textContent = n.textContent.replace(/([^\s\u2060])·(?=[^\s\u2060])/g, '$1\u2060·\u2060');
+  // 짧은 괄호 안(12자 이하)은 한 덩어리로: (희망교 대상)
+  const tw2 = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let m;
+  while ((m = tw2.nextNode())) if (/\([^()]{1,12}\)/.test(m.textContent)) m.textContent = m.textContent.replace(/\([^()]{1,12}\)/g, s => s.replace(/ /g, '\u00a0'));
+}
+function render() {
+  if (!S.profile) S.view = 'onboard';
+  renderChrome();
+  ({ onboard: viewOnboard, home: viewHome, roadmap: viewRoadmap, upload: viewUpload, message: viewMessage, deadlines: viewDeadlines }[S.view] || viewHome)();
+  keepDots(document.getElementById('app')); keepDots(document.getElementById('alertbar'));
+}
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && S.profile) { e.preventDefault(); closeModal(); go(g.dataset.go); } });
+$('#profileChip').onclick = () => { S.view = 'onboard'; render(); };
+render();

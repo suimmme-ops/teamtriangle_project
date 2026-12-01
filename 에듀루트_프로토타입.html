@@ -1,0 +1,2143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에듀-루트 · Edu-Route</title>
+<meta name="description" content="흩어진 공문을 1년 업무 지도로. 처음 업무를 맡은 선생님을 위한 학교 업무 내비게이터 프로토타입">
+<meta name="theme-color" content="#f7f9f8">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+/* =========================================================
+   에듀-루트 — Design tokens (소개 페이지와 같은 키컬러 teal-on-paper)
+   종이 바탕 · 청록 키컬러 · 골드 = 선배 팁 전용
+   ========================================================= */
+:root{
+  --sb:#06525c;           /* 키컬러: 소개 페이지와 같은 청록 */
+  --green:#06525c;        /* 주요 버튼 */
+  --house:#043f47;        /* 진한 띠(마감 배너) */
+  --uplift:#205d66;
+  --mint:#cfe2e0;
+  --mint-2:#e6efee;
+  --gold:#cba258;         /* 선배 팁 전용 */
+  --gold-l:#faf6ee;
+  --gold-m:#dfc49d;
+  --cream:#f7f9f8;        /* 페이지 바탕 (소개 페이지와 같음) */
+  --ceramic:#ebf0ee;
+  --white:#fff;
+  --red:#c82014;
+  --text:rgba(0,0,0,.87);
+  --text-soft:rgba(0,0,0,.58);
+  --line:rgba(0,0,0,.08);
+  --line-2:rgba(0,0,0,.14);
+  --ink:#06525c;
+
+  /* 레거시 포인트 컬러 → 차분한 틴트로 매핑 */
+  --pink:#f8e5e2; --yellow:var(--gold-l); --sky:#e7eff1; --lime:var(--mint-2);
+  --orange:#f4ece2; --lav:#efece6; --aqua:var(--mint-2); --coral:#f3d9d5;
+
+  --font:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --display:var(--font);
+  --r:12px; --r-lg:20px;
+  --sh-card:0 0 .5px rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.24);
+  --sh-hover:0 0 .5px rgba(0,0,0,.14), 0 8px 24px rgba(0,0,0,.08);
+  --sh-float:0 0 6px rgba(0,0,0,.12), 0 8px 12px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--text);font-size:16px;line-height:1.6;background:var(--cream);
+  -webkit-font-smoothing:antialiased;letter-spacing:-.01em;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+h1,h2,h3{font-family:var(--display);font-weight:800;margin:0;letter-spacing:-.035em;color:var(--ink);line-height:1.2}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:24px}
+::selection{background:var(--mint)}
+
+/* ---------- 기본 컴포넌트 ---------- */
+.box{background:var(--white);border:0;border-radius:var(--r-lg);box-shadow:var(--sh-card)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;text-decoration:none;
+  border:1px solid var(--green);border-radius:50px;padding:9px 20px;background:transparent;color:var(--green);
+  font-weight:700;font-size:15px;cursor:pointer;transition:background .15s,color .15s,transform .1s;
+}
+.btn{min-height:44px}
+.btn.sm{min-height:36px}
+.btn:hover{background:rgba(6,82,92,.06);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn[disabled]:hover{transform:none}
+.btn.primary{background:var(--green);color:#fff}
+.btn.primary:hover{background:#043f47}
+.btn.ink{background:var(--house);border-color:var(--house);color:#fff}
+.btn.pink,.btn.yellow,.btn.sky,.btn.lime{background:transparent}
+.btn.sm{padding:6px 14px;font-size:13px}
+.btn[disabled]{opacity:.38;cursor:not-allowed;transform:none;background:transparent}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);border-radius:50px;padding:5px 14px;
+  font-weight:600;font-size:13px;background:var(--white);cursor:pointer;color:var(--text);transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--green)}
+.chip.on{background:var(--house);border-color:var(--house);color:#fff}
+.sticker{display:inline-block;background:transparent!important;color:var(--green);font-size:12px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;padding:0;border:0;transform:none;box-shadow:none}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;
+  background:var(--ceramic);color:var(--text);border:0}
+.muted{color:var(--text-soft)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.field label{display:block;font-weight:700;font-size:15px;margin-bottom:8px;color:var(--text-soft)}
+.input,select.input,textarea.input{width:100%;border:1px solid var(--line-2);border-radius:var(--r);padding:11px 14px;
+  background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(6,82,92,.12)}
+.hidden{display:none!important}
+
+/* 접근성: 키보드 초점 표시 · 본문 바로가기 · 동작 줄이기 */
+:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:6px}
+.skip{position:fixed;left:16px;top:-60px;z-index:100;background:var(--house);color:#fff;padding:10px 16px;border-radius:50px;font-weight:700;text-decoration:none;transition:top .15s}
+.skip:focus{top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.big-emoji{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:var(--mint-2);display:grid;place-items:center;font-size:28px}
+
+/* ---------- 헤더 ---------- */
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(12px);
+  box-shadow:0 1px 3px rgba(0,0,0,.1),0 2px 2px rgba(0,0,0,.06),0 0 2px rgba(0,0,0,.07)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:72px;flex-wrap:nowrap;padding-block:6px}
+header.top .logo{flex:none;margin-right:4px}
+.logo{display:flex;align-items:center;gap:12px;cursor:pointer;text-decoration:none}
+.logo-mark{width:38px;height:38px;border-radius:50%;background:var(--sb);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px}
+.logo b{font-weight:800;font-size:19px;letter-spacing:-.04em;color:var(--ink)}
+.logo small{display:block;font-size:10px;color:var(--text-soft);letter-spacing:.14em;line-height:1.2}
+nav.main{display:flex;gap:2px;flex-wrap:nowrap;margin-left:auto;min-width:0}
+nav.main button{white-space:nowrap;flex:none;background:transparent;border:0;border-radius:50px;padding:8px 12px;
+  font-weight:600;font-size:15px;color:var(--text);cursor:pointer;transition:background .15s,color .15s}
+nav.main button:hover{background:var(--cream)}
+nav.main button.on{color:var(--green);background:var(--mint-2)}
+nav.main button .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--green);
+  color:#fff;font-size:10px;font-weight:700;margin-left:4px;padding:0 5px;vertical-align:1px}
+.profile-chip{flex:0 1 auto;min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;border:1px solid var(--line-2);border-radius:50px;padding:6px 14px;font-weight:600;font-size:13px;cursor:pointer;color:var(--text)}
+.profile-chip:hover{border-color:var(--green)}
+
+/* 마감 임박 배너 */
+.alertbar{background:var(--house);color:#fff;font-size:13px}
+.alertbar .wrap{display:flex;gap:10px;align-items:center;padding-block:9px;flex-wrap:wrap}
+.alertbar .bell{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);font-size:0;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.alertbar .tag{background:rgba(255,255,255,.1)!important;color:#fff}
+.alertbar .btn{border-color:rgba(255,255,255,.5);color:#fff}
+.alertbar .btn:hover{background:rgba(255,255,255,.1)}
+
+main{padding-block:48px 80px}
+footer{padding:28px 0 44px;font-size:12px;text-align:center;color:var(--text-soft);border-top:1px solid var(--line)}
+
+/* ---------- 온보딩 ---------- */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:start}
+.hero h1{font-size:clamp(36px,5vw,60px);line-height:1.1;margin-top:14px}
+.hero h1 .hl{color:var(--green)}
+.hero .lead{font-size:21px;margin:20px 0 32px;color:var(--text-soft)}
+.hero .lead b{color:var(--text)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:1px solid var(--line-2);border-radius:50px;padding:8px 18px;background:#fff;font-weight:600;cursor:pointer;transition:all .15s}
+.seg button:hover{border-color:var(--green)}
+.seg button.on{background:var(--green);border-color:var(--green);color:#fff}
+.consent{border-radius:var(--r);padding:16px 18px;background:var(--cream)}
+.consent>b{font-size:15px}
+.consent label{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;cursor:pointer;font-size:16px;font-weight:500;color:var(--text);line-height:1.45}
+.consent label small{display:block;font-size:14px;font-weight:400;color:var(--text-soft);margin-top:2px}
+.consent input{width:18px;height:18px;accent-color:var(--green);flex:none;margin-top:2px}
+.consent .req{color:var(--green);font-weight:700}
+.count-preview{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--r);background:var(--mint-2);color:var(--sb);font-size:16px;font-weight:500}
+.floaters{position:relative;min-height:480px;margin-top:40px}
+.floaters::before{content:"";position:absolute;inset:30px 0 0 40px;border-radius:32px;background:radial-gradient(55% 45% at 85% 8%,rgb(255 255 255/.18),transparent 70%),radial-gradient(65% 55% at 8% 100%,rgb(88 214 190/.28),transparent 72%),#06525c}
+.floaters .card-f{position:absolute;width:280px;padding:20px 22px;box-shadow:var(--sh-float)}
+.float-1{top:70px;left:0}
+.float-2{top:210px;right:-8px}
+.float-3{top:350px;left:30px;background:var(--gold-l)!important}
+.card-f b{color:var(--ink)}
+
+/* ---------- 검색 ---------- */
+.search-hero{text-align:center;padding:40px 0 10px}
+.search-hero h1{font-size:clamp(32px,4.6vw,52px);margin-top:12px}
+.search-hero>p{margin:14px 0 0}
+.searchbox{position:relative;max-width:720px;margin:36px auto 0}
+.search-inner{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 8px 8px 22px;border-radius:999px;background:#fff;
+  box-shadow:0 0 .5px rgba(0,0,0,.14),0 10px 30px rgba(0,0,0,.08);transition:box-shadow .2s}
+.search-inner:focus-within{box-shadow:0 0 0 2px var(--green),0 10px 30px rgba(0,0,0,.08)}
+.search-inner input{flex:1;min-width:140px;border:0;outline:0;font-size:17px;padding:10px 4px;background:transparent}
+.tagchip{display:inline-flex;align-items:center;gap:6px;background:var(--mint-2);color:var(--sb);border-radius:50px;padding:4px 6px 4px 12px;font-weight:600;font-size:14px}
+.tagchip button{border:0;background:rgba(6,82,92,.15);color:var(--sb);width:18px;height:18px;border-radius:50%;cursor:pointer;font-size:10px;line-height:1}
+.ac{position:absolute;left:20px;right:20px;top:calc(100% + 8px);z-index:5;padding:6px;text-align:left;box-shadow:var(--sh-float)}
+.ac button{display:flex;width:100%;justify-content:space-between;border:0;background:transparent;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:500}
+.ac button:hover,.ac button.sel{background:var(--cream)}
+.hashtags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.hashtags .chip{font-size:14px;padding:7px 16px;background:transparent}
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:72px}
+.howto .box{padding:28px 26px;background:#fff!important}
+.howto .num{font-size:13px;font-weight:700;color:var(--green);letter-spacing:.1em;margin-bottom:18px}
+.howto h3{font-size:20px;margin-bottom:8px}
+.howto p{margin:0;color:var(--text-soft)}
+
+/* ---------- 모달 ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(30,57,50,.45);backdrop-filter:blur(3px);z-index:50;display:grid;place-items:center;padding:16px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.modal{width:min(620px,100%);max-height:88vh;overflow:auto;padding:32px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.2)}
+.modal h2{font-size:24px;margin-top:8px}
+.modal .x{position:absolute;right:18px;top:18px;border:0;color:var(--text-soft);padding:6px 10px}
+.sug-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:22px 0}
+.sug{display:flex;align-items:center;gap:10px;border:1px solid var(--line-2);border-radius:var(--r);padding:10px 12px;cursor:pointer;background:#fff;transition:all .15s}
+.sug:hover{border-color:var(--green)}
+.sug input{width:16px;height:16px;accent-color:var(--green)}
+.sug.on{background:var(--mint-2);border-color:var(--green)}
+.sug .n{margin-left:auto;font-size:11px;font-weight:600;color:var(--text-soft)}
+.why{font-size:11px;color:var(--text-soft);display:block;font-weight:400}
+
+/* ---------- 로드맵 ---------- */
+.rm-head{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px}
+.rm-head h1{font-size:clamp(28px,3.6vw,40px)}
+.rm-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.progress{height:6px;border-radius:50px;background:var(--ceramic);overflow:hidden;min-width:240px}
+.progress i{display:block;height:100%;background:var(--green);border-radius:50px;transition:width .4s}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:28px 0 8px}
+
+/* 1년 화살표 타임라인 */
+.arrow-scroll{overflow-x:auto;padding:22px 2px 14px;margin:0 -2px}
+.arrow-wrap{position:relative;min-width:900px;padding-right:34px}
+.arrow-wrap::before{content:"";position:absolute;left:0;right:14px;top:50%;height:2px;background:var(--mint);transform:translateY(-1px)}
+.arrow-wrap::after{content:"";position:absolute;right:2px;top:50%;transform:translateY(-50%);border:9px solid transparent;border-left:14px solid var(--mint);border-right:0}
+.arrow{position:relative;display:flex;gap:10px}
+.mbtn{flex:1;min-width:60px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 4px 10px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;transition:all .15s;box-shadow:var(--sh-card)}
+.mbtn:hover{transform:translateY(-2px);box-shadow:var(--sh-hover)}
+.mbtn .m{font-weight:800;font-size:16px;letter-spacing:-.03em;color:var(--ink)}
+.mbtn .c{font-size:11px;color:var(--text-soft);font-weight:500}
+.mbtn .dots{display:flex;gap:3px;height:6px}
+.mbtn .dots i{width:5px;height:5px;border-radius:50%;background:var(--ceramic)}
+.mbtn .dots i.d{background:var(--green)}
+.mbtn.sel{background:var(--green);border-color:var(--green);box-shadow:0 6px 16px rgba(6,82,92,.3)}
+.mbtn.sel .m,.mbtn.sel .c{color:#fff}
+.mbtn.sel .dots i{background:rgba(255,255,255,.35)} .mbtn.sel .dots i.d{background:#fff}
+.mbtn.empty{background:transparent;box-shadow:none;border-style:dashed}
+.mbtn.empty .m{color:var(--text-soft)}
+.mbtn .now{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:.08em;background:var(--gold);color:#fff;padding:1px 7px;border-radius:50px}
+
+.month-title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:26px 0 20px}
+.month-title h2{font-size:26px}
+.month-title .big{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
+.tcard{padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;transition:box-shadow .2s}
+.tcard:hover{box-shadow:var(--sh-hover)}
+.tcard.done{background:#fbfbf9}
+.tcard.done .ttl{color:var(--text-soft);text-decoration:line-through;text-decoration-color:rgba(0,0,0,.3)}
+.tcard .top{display:flex;gap:14px;align-items:flex-start}
+.check{flex:none;width:26px;height:26px;border:1.5px solid var(--line-2);border-radius:50%;background:#fff;cursor:pointer;display:grid;
+  place-items:center;font-size:13px;font-weight:800;color:#fff;margin-top:2px;transition:all .15s}
+.check:hover{border-color:var(--green)}
+.tcard.done .check{background:var(--green);border-color:var(--green)}
+.tcard.justdone .check{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.25)}}
+.ttl{font-weight:700;font-size:18px;line-height:1.4;color:var(--text);letter-spacing:-.025em}
+.tcard>div:nth-child(3){color:var(--text-soft);font-size:14px!important}
+.stamp{position:absolute;top:22px;right:22px;font-size:11px;font-weight:700;color:var(--green);background:var(--mint-2);padding:2px 9px;border-radius:50px;opacity:0;transition:opacity .2s}
+.tcard.done .stamp{opacity:1}
+.receipt{display:flex;align-items:center;gap:8px;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0;background:transparent;
+  font-size:12px;color:var(--text-soft);cursor:pointer;text-align:left;width:100%;font-variant-numeric:tabular-nums}
+.receipt b{font-family:var(--font);color:var(--green);font-weight:600;font-size:12px}
+.receipt:hover .grow{color:var(--text)}
+.verified{font-size:12px;font-weight:500;color:var(--text-soft);margin-top:-6px}
+.tips-btn{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--gold-l);border-radius:10px;padding:10px 14px;
+  font-weight:600;font-size:13px;cursor:pointer;justify-content:space-between;color:#8a6a2f}
+.tips-btn:hover{background:#f6efe1}
+.tips{background:var(--gold-l);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px;margin-top:-4px}
+.ai-sum{background:#fff;border-left:3px solid var(--gold);border-radius:6px;padding:10px 12px;font-size:13px;color:var(--text)}
+.tip{padding:0;font-size:14px;line-height:1.6}
+.tip .who{font-size:11px;color:var(--text-soft);font-weight:500;margin-bottom:2px}
+.tip .type{font-size:11px;font-weight:700;color:#8a6a2f;margin-right:6px}
+.addtip{border-top:1px solid rgba(203,162,88,.3);padding-top:14px}
+.addtip textarea{min-height:72px;resize:vertical}
+.addtip .btn{border-color:var(--gold);color:#8a6a2f;background:#fff!important}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.card-actions .btn[disabled]{border:0;padding-left:0;color:var(--text-soft)}
+.duty-chip{font-size:11px;font-weight:600;background:var(--mint-2);color:var(--sb);border-radius:6px;padding:2px 8px}
+.empty-state{text-align:center;padding:56px 24px}
+.empty-state h1,.empty-state h2,.empty-state h3{margin-bottom:8px}
+.addcard{border:1.5px dashed var(--line-2);border-radius:var(--r-lg);display:grid;place-items:center;min-height:180px;cursor:pointer;
+  font-weight:600;color:var(--green);transition:all .15s}
+.addcard:hover{border-color:var(--green);background:var(--mint-2)}
+
+/* ---------- 업로드 ---------- */
+.steps{display:flex;gap:0;flex-wrap:wrap;margin:22px 0 32px;border-bottom:1px solid var(--line)}
+.steps span{padding:10px 16px;font-weight:600;font-size:13px;color:var(--text-soft);border-bottom:2px solid transparent;margin-bottom:-1px}
+.steps span.on{color:var(--green);border-color:var(--green)}
+.steps span.ok{color:var(--text)}
+.drop{display:block;border:1.5px dashed var(--line-2);border-radius:var(--r-lg);padding:56px 20px;text-align:center;background:#fff;cursor:pointer;transition:all .15s}
+.drop:hover,.drop.over{border-color:var(--green);background:var(--mint-2)}
+.drop h2{font-size:20px;margin-bottom:4px}
+.drop p{margin:0;color:var(--text-soft)}
+.exts{display:flex;gap:6px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.filerow{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;padding:14px 18px;margin-top:10px}
+.ext{font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:8px;padding:6px 8px;background:var(--cream);color:var(--ink);min-width:54px;text-align:center}
+.warn{color:var(--red);font-weight:500;font-size:12px}
+.pipeline{display:flex;flex-direction:column;gap:10px;max-width:520px;margin:28px auto}
+.pstep{display:flex;gap:16px;align-items:center;padding:16px 20px;opacity:.5;transition:opacity .3s}
+.pstep.run,.pstep.ok{opacity:1}
+.pstep .ico{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;color:var(--text-soft)}
+.pstep.run .ico{border-color:var(--green);border-top-color:transparent;color:transparent;animation:spin .8s linear infinite}
+.pstep.ok .ico{background:var(--green);border-color:var(--green);color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.doctext{font-family:ui-monospace,"SF Mono",Consolas,"Malgun Gothic",monospace;font-size:12.5px;white-space:pre-wrap;line-height:1.85;padding:20px;
+  background:#fdfdfb;border:1px solid var(--line);border-radius:var(--r);max-height:440px;overflow:auto;outline:none;color:var(--text)}
+.doctext:focus{border-color:var(--green)}
+.doctext mark.pii{background:var(--house);color:transparent;border-radius:3px;padding:0 2px;text-shadow:0 0 0 rgba(255,255,255,.6)}
+.doctext mark.ev{background:#fbf1d9;box-shadow:inset 0 -2px 0 var(--gold);padding:0 2px;transition:background .3s}
+.doctext mark.ev.flash{background:var(--gold-m)}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+.xcard{padding:18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;margin-bottom:14px;border:1px solid transparent;transition:all .15s}
+.xcard.sel{border-color:var(--green);box-shadow:var(--sh-hover)}
+.xcard .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.xcard .input{padding:8px 12px;font-size:14px}
+.lvl{display:inline-flex;gap:0;border:1px solid var(--line-2);border-radius:50px;overflow:hidden}
+.lvl button{border:0;padding:5px 12px;background:#fff;font-weight:600;font-size:12px;cursor:pointer;color:var(--text-soft)}
+.lvl button+button{border-left:1px solid var(--line)}
+.lvl button.on{background:var(--house);color:#fff}
+
+/* 묶음 업로드 목록 */
+.flist{max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.frow{display:flex;align-items:center;gap:12px;padding:8px 20px;border-bottom:1px solid var(--line);font-size:13px}
+.frow:last-child{border-bottom:0}
+.frow .ext{min-width:46px;padding:3px 6px;font-size:10px}
+.fname{font-weight:600;font-size:14px;word-break:keep-all}
+.frow .fname{font-size:13px;font-weight:500}
+.xbtn{border:0;background:transparent;color:var(--text-soft);cursor:pointer;padding:4px 8px;border-radius:6px}
+.xbtn:hover{background:var(--cream);color:var(--red)}
+
+/* AI 분류 */
+.cgroup{background:#fff;border-radius:var(--r-lg);box-shadow:var(--sh-card);margin-top:18px;overflow:hidden}
+.ghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;font-size:13px;border-bottom:1px solid var(--line)}
+.ghead b{font-size:15px;color:var(--ink)}
+.cnt-pill{background:var(--green);color:#fff;font-weight:700;font-size:12px;border-radius:50px;padding:0 9px}
+.cgroup.review .cnt-pill{background:var(--gold)}
+.cgroup.out .cnt-pill{background:var(--text-soft)}
+.cgroup.out .ghead{border-bottom:0}
+.cgroup.out .crow:first-of-type{border-top:1px solid var(--line)}
+.crow{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex:none}
+.crow .why{font-size:12px;color:var(--text-soft);margin-top:2px}
+.crow.off .fname{color:var(--text-soft);font-weight:500}
+.legend{margin-top:20px;background:var(--gold-l);border-radius:var(--r);padding:16px 20px;font-size:13px}
+.legend b:first-child{color:#8a6a2f}
+.legend p{margin:6px 0 0;color:var(--text-soft);line-height:1.7}
+.legend p b{color:var(--text)}
+
+/* 업로드 방법 탭 · 등록대장 */
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.mode-tabs button{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line-2);background:#fff;border-radius:var(--r-lg);padding:16px 20px;cursor:pointer;transition:all .15s}
+.mode-tabs button:hover{border-color:var(--green)}
+.mode-tabs button b{font-size:15px;color:var(--ink)}
+.mode-tabs button span{font-size:12px;color:var(--text-soft)}
+.mode-tabs button.on{border-color:var(--green);background:var(--mint-2);box-shadow:inset 0 0 0 1px var(--green)}
+.howlist{margin:0 0 16px;padding-left:20px;color:var(--text-soft);font-size:14px;line-height:1.9}
+.howlist b{color:var(--text)}
+.regno{flex:none;min-width:52px;font-size:12px;font-weight:600;color:var(--text-soft);font-variant-numeric:tabular-nums}
+.regnos{margin-top:10px;font-size:13px;font-weight:600;color:var(--sb);font-variant-numeric:tabular-nums;line-height:1.8;word-break:keep-all}
+.shortbox{padding:18px 20px;margin-bottom:18px}
+.shortbox summary{cursor:pointer;font-size:13px;margin-top:6px}
+.shortbox ul{margin:8px 0 0;padding:0;list-style:none;font-size:13px}
+.shortbox li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+@media (max-width:600px){.mode-tabs{grid-template-columns:1fr}}
+
+/* 카드 편집·삭제 */
+.card-tools{position:absolute;top:14px;right:14px;display:flex;gap:2px;opacity:.35;transition:opacity .15s}
+.tcard:hover .card-tools,.card-tools:focus-within{opacity:1}
+.tool{width:36px;height:36px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:var(--text-soft);font-size:14px}
+.tool:hover{background:var(--cream);color:var(--green)}
+.tool.del:hover{background:#fbe9e7;color:var(--red)}
+.tcard .top{padding-right:56px}
+.stamp{position:static!important;margin-left:2px}
+.tcard.editing{box-shadow:0 0 0 2px var(--green),var(--sh-hover)}
+.editform{display:flex;flex-direction:column;gap:6px}
+.editform .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.editform .input{padding:8px 12px;font-size:14px}
+.toast{display:flex;align-items:center;gap:14px}
+.toast-undo{border:0;background:rgba(255,255,255,.15);color:#fff;font-weight:700;border-radius:50px;padding:5px 12px;cursor:pointer}
+.toast-undo:hover{background:rgba(255,255,255,.28)}
+@media (hover:none){.card-tools{opacity:1}}
+
+/* 캡처 이미지 썸네일 · 분석 결과 줄 지우기 */
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.thumb-wrap{position:relative;display:inline-block;max-width:100%}
+.thumb-wrap .thumb{margin:0;height:120px;width:auto;max-width:220px;object-fit:cover;object-position:top}
+.thumb-n{position:absolute;left:8px;top:8px;min-width:22px;height:22px;border-radius:11px;background:var(--green);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.thumb-wait{position:absolute;left:8px;bottom:8px;font-size:11px;font-weight:700;background:rgba(255,255,255,.9);border-radius:50px;padding:1px 8px;color:var(--sb)}
+.thumb-add{width:110px;height:120px;border:1.5px dashed var(--line-2);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:var(--green);font-size:24px;font-weight:300}
+.thumb-add span{font-size:12px;font-weight:600}
+.thumb-add:hover{border-color:var(--green);background:var(--mint-2)}
+.noise{background:var(--cream);border-radius:var(--r);padding:10px 14px;margin-top:10px;font-size:13px}
+.noise summary{cursor:pointer;color:var(--text-soft);margin-top:6px}
+.noise ul{margin:6px 0 0;padding-left:18px;color:var(--text-soft);max-height:140px;overflow:auto}
+.tomap{background:var(--mint-2);border-radius:var(--r);padding:12px 14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tomap label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+.tomap input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+.tomap select{width:auto;padding:6px 10px;font-size:13px}
+.tomap select:disabled{opacity:.5}
+.tomap p{flex-basis:100%;margin:0;font-size:12px}
+.dl-edit{box-shadow:0 0 0 2px var(--green),var(--sh-hover)}
+.thumb-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(30,57,50,.85);color:#fff;cursor:pointer;font-size:13px}
+.thumb-x:hover{background:var(--red)}
+.res-row{position:relative}
+.res-x{position:absolute;top:10px;right:10px}
+
+/* 캡처 이미지 글자 읽기 진행 */
+.ocr-run{background:var(--cream);border-radius:var(--r);padding:16px 18px;font-size:14px}
+.ocr-run .progress{min-width:0}
+
+/* 초기화 */
+.reset-list{display:flex;flex-direction:column;gap:8px;margin:18px 0 14px}
+.reset-opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line-2);border-radius:var(--r);padding:12px 14px;cursor:pointer;transition:all .15s}
+.reset-opt:hover{border-color:var(--green)}
+.reset-opt:has(input:checked){border-color:var(--green);background:var(--mint-2)}
+.reset-opt input{margin-top:3px;accent-color:var(--green)}
+.reset-opt>span{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.reset-opt b{font-size:14px;color:var(--ink)}
+.reset-opt.off{opacity:.45;cursor:default}
+
+/* 등록대장 → 두 가지 경로 */
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.path{padding:22px;display:flex;flex-direction:column;gap:10px}
+.path>b{font-size:17px;color:var(--ink)}
+.path p{margin:0;font-size:14px;color:var(--text-soft);line-height:1.7}
+.path p b{color:var(--text)}
+.path>.btn,.path>.row{margin-top:auto}
+.ptag{align-self:flex-start;font-size:11px;font-weight:700;background:var(--mint-2);color:var(--sb);border-radius:50px;padding:2px 10px}
+@media (max-width:760px){.paths{grid-template-columns:1fr}}
+
+/* 원문 대조 카드 라벨 · 확정 요약 */
+.flabel{display:block;font-size:12px;font-weight:700;color:var(--text);margin:6px 0 -2px}
+.flabel span{font-weight:400;color:var(--text-soft);margin-left:4px}
+.sumrow{display:grid;grid-template-columns:110px 1fr;gap:12px;border-radius:var(--r);padding:14px 16px;margin:10px 0;font-size:14px;line-height:1.6}
+.sumrow b{color:var(--ink)}
+@media (max-width:600px){.sumrow{grid-template-columns:1fr;gap:2px}.crow{flex-wrap:wrap}}
+
+/* ---------- 메시지 ---------- */
+.msg-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.msg-in{padding:24px}
+.msg-in textarea{min-height:240px;resize:vertical;line-height:1.7}
+.tabs{display:flex;gap:6px;margin-bottom:16px}
+.thumb{max-height:180px;border-radius:10px;display:block;margin:14px 0;box-shadow:var(--sh-card)}
+.res-row{display:grid;grid-template-columns:auto 1fr;gap:16px;padding:18px;margin-bottom:12px;align-items:start}
+.res-row .n{width:28px;height:28px;display:grid;place-items:center;background:var(--mint-2);color:var(--sb);border-radius:50%;font-weight:700;font-size:13px}
+.conf{font-size:11px;font-weight:600;border-radius:50px;padding:2px 9px}
+.conf.high{background:var(--mint-2);color:var(--sb)} .conf.mid{background:var(--gold-l);color:#8a6a2f} .conf.low{background:var(--coral);color:var(--red)}
+.gcal{padding:0;overflow:hidden}
+.gcal-h{padding:14px 18px;font-weight:700;font-size:14px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.gcal-ev{display:flex;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.gcal-ev .d{font-size:22px;font-weight:800;width:48px;text-align:center;line-height:1.1;color:var(--green)}
+.gcal-ev .d small{display:block;font-size:11px;font-weight:600;color:var(--text-soft)}
+.bell-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.bell-chips span{font-size:11px;font-weight:500;background:var(--cream);border-radius:50px;padding:1px 8px;color:var(--text-soft)}
+
+/* ---------- 마감 ---------- */
+.dl{display:grid;grid-template-columns:84px 1fr auto;gap:18px;align-items:center;padding:18px 22px;margin-bottom:12px}
+.dday{font-weight:800;font-size:18px;text-align:center;border-radius:var(--r);padding:10px 0;background:var(--cream);color:var(--ink);letter-spacing:-.03em}
+.dday.hot{background:var(--green);color:#fff}
+.dday.past{color:var(--text-soft)}
+
+/* 토스트 */
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:80;background:var(--house);color:#fff;border-radius:50px;
+  padding:12px 22px;font-weight:600;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:up .25s ease-out}
+@keyframes up{from{transform:translate(-50%,16px);opacity:0}}
+
+@media (max-width:860px){
+  main{padding-block:32px 60px}
+  .hero,.split,.msg-grid{grid-template-columns:1fr}
+  .floaters{display:none}
+  .howto{grid-template-columns:1fr;margin-top:48px}
+  .cards{grid-template-columns:1fr}
+  header.top .wrap{flex-wrap:wrap}
+  nav.main{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;order:3}
+  .filerow{grid-template-columns:auto 1fr}
+  .dl{grid-template-columns:70px 1fr}
+  .dl > :last-child{grid-column:1/-1}
+}
+
+/* ---------- 소개 페이지와 같은 히어로 연출: 카드가 차례로 떠오르고, 체크가 찍히고, D-3가 반짝임 ---------- */
+.floaters .card-f{opacity:0;transform:translateY(28px) scale(.95);animation:hf-in .9s cubic-bezier(.22,1,.36,1) forwards;transition:translate .35s cubic-bezier(.22,1,.36,1);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 26px 50px -22px rgba(0,0,0,.55);border-radius:16px}
+.floaters .float-1{animation-delay:.35s}.floaters .float-2{animation-delay:.7s}.floaters .float-3{animation-delay:1.05s}
+.floaters:hover .float-1{translate:0 -6px}.floaters:hover .float-2{translate:0 -10px}.floaters:hover .float-3{translate:0 -4px}
+.hf-tickline{display:flex;align-items:center;gap:10px;font-weight:600}
+.hf-tick{width:20px;height:20px;flex:none;border-radius:50%;background:var(--green);display:grid;place-items:center}
+.hf-tick::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.hf-tick.is-late{animation:hf-tick .5s cubic-bezier(.22,1,.36,1) 2s backwards}
+.hf-tick.is-late::after{animation:hf-tick-mark .3s ease-out 2.3s backwards}
+.hf-badge{display:inline-grid;place-items:center;height:28px;padding:0 10px;border-radius:6px;background:#e2552f;color:#fff;font-weight:700;font-size:15px;animation:hf-pulse 1.4s ease-out 1.8s 3}
+@keyframes hf-in{to{opacity:1;transform:none}}
+@keyframes hf-tick{from{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25);transform:scale(.7)}}
+@keyframes hf-tick-mark{from{opacity:0}}
+@keyframes hf-pulse{0%{box-shadow:0 0 0 0 rgba(226,85,47,.55)}100%{box-shadow:0 0 0 14px rgba(226,85,47,0)}}
+@media (prefers-reduced-motion:reduce){.floaters .card-f,.hf-badge,.hf-tick.is-late{animation:none;opacity:1;transform:none}.hf-tick.is-late::after{animation:none}}
+/* 상단 「소개 페이지」 링크 */
+.intro-link{flex:none;white-space:nowrap;font-size:14px;font-weight:600;color:var(--text-soft);text-decoration:none;padding:6px 12px;border-radius:50px;border:1px solid var(--line-2)}
+.intro-link:hover{color:var(--green);border-color:var(--green)}
+.logo-ring{width:26px;height:26px;color:var(--sb);flex:none}
+
+/* 한국어 줄바꿈: 단어 중간에서 끊지 않음 */
+body, body * { word-break: keep-all; overflow-wrap: break-word; }
+.nb{white-space:nowrap}
+@media (max-width:600px){.crow{flex-wrap:wrap}.crow>.grow{flex:1 1 calc(100% - 40px);min-width:0}.crow>.lvl{margin-left:32px}}
+/* 구글 로그인 버튼 */
+.auth-btn{flex:none;max-width:180px;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:50px;padding:6px 14px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.auth-btn.is-in{background:transparent;color:var(--green)}
+.auth-btn:hover{transform:translateY(-1px)}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#app">본문으로 건너뛰기</a>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#" data-go="home" aria-label="에듀-루트 처음 화면"><svg class="logo-ring" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z"/></svg><span><b>에듀-루트</b><small>EDU-ROUTE · 1년 업무 지도</small></span></a>
+    <button class="auth-btn" id="authBtn" type="button">Google로 로그인</button>
+    <a class="intro-link" href="../landing/index.html">소개 페이지</a>
+    <nav class="main" id="nav" aria-label="주요 메뉴"></nav>
+    <button class="profile-chip" id="profileChip" title="소속 변경"></button>
+  </div>
+</header>
+<div id="alertbar"></div>
+<main class="wrap" id="app" tabindex="-1"></main>
+<footer>프로토타입 v0.2 · 화면의 공문번호·업무·피드백은 모두 시연용 예시 데이터입니다 · 트라이앵글</footer>
+<div id="layer"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<!-- Firebase (compat: 일반 script로 불러옴) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* =========================================================
+   에듀-루트 클릭 프로토타입 — 공통 유틸 · 상태 · 목업 데이터
+   (프론트엔드 전용, 모든 공문번호·업무·피드백은 시연용 예시)
+   ========================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MONTH_COLORS = Array(12).fill('#eaf4f0');
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const addDays = n => { const d = new Date(TODAY); d.setDate(d.getDate()+n); return d; };
+const dday = s => Math.round((new Date(s+'T00:00:00') - TODAY) / 86400000);
+const fmtD = s => { const d = new Date(s+'T00:00:00'); return `${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`; };
+
+/* ---------------- 상태 (localStorage) ---------------- */
+const KEY = 'eduroute.v2';
+const DEFAULT = {
+  profile: null, consent: null, tags: [], view: 'onboard', month: null, startFeb: true,
+  checks: {}, fb: {}, mine: {}, edit: false, uploads: {}, deadlines: null, wide: false
+};
+let S;
+try { S = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = {...DEFAULT}; }
+if (!S.deadlines) S.deadlines = [{ id: 'seed1', title: '교육과정 만족도 설문 결과 정리·제출', date: ymd(addDays(2)), src: '교감 메시지' }];
+// 브라우저에 먼저 저장하고, 로그인했으면 클라우드(Firestore)에도 저장 (cloud.js)
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} if (window.cloudSave) window.cloudSave(); };
+// 다른 선생님이 공유한 업무 카드·선배 팁 (cloud.js가 채움)
+window.SHARED = window.SHARED || { cards: {}, tips: {} };
+
+/* ---------------- 소속 데이터 ---------------- */
+const LEVELS = ['초등학교','중학교','고등학교','특수학교'];
+const SIDO = ['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+const OFFICES = {
+  '서울': ['동부','서부','남부','북부','중부','강동송파','강서양천','강남서초','동작관악','성동광진','성북강북'].map(x=>`서울${x}교육지원청`),
+  '경기': ['수원','성남','용인','고양','화성오산','부천','안양과천','안산','남양주','의정부','평택','파주'].map(x=>`${x}교육지원청`),
+};
+const officesOf = s => OFFICES[s] || (s === '세종' ? ['세종특별자치시교육청(본청)'] : [`${s} ○○교육지원청 (예시)`, `${s} △△교육지원청 (예시)`]);
+
+/* ---------------- 업무 · 키워드 데이터 ---------------- */
+// org: office(교육지원청) / sido(시·도교육청) / school(단위학교) / upload(사용자 업로드)
+const T = (id,m,week,title,summary,org,dept,no,date,verified,evidence,tips=[]) => ({id,m,week,title,summary,org,dept,no,date,verified,evidence,tips});
+const W = (who,type,text,month) => ({who,type,text,month});
+const P1 = '2025 · 중 연구부장 A', P2 = '2024 · 중 연구부장 B', P3 = '2025 · 중 생활부장 C';
+
+const DUTIES = {
+  research: {
+    name: '연구·혁신', emoji: '🔬',
+    aliases: ['연구','연구부장','연구혁신','연구혁신부장','교육과정','교육과정부장','수업혁신','교무연구','교원학습공동체'],
+    related: ['eval'],
+    tasks: [
+      T('r1',2,'2~3주','학교교육과정 편성·운영 계획 수립','교과별 시수 확정 → 교육과정위원회 심의 → 학교운영위원회 심의 순서로 진행','sido','교육과정과','2031','2025.02.04.',5,'각 학교는 2025학년도 학교교육과정 편성·운영 계획을 학교운영위원회 심의를 거쳐 2월 28일까지 확정하시기 바랍니다.',
+        [W(P1,'방법 개선','시수표는 교무부와 같이 보세요. 시간표 담당과 따로 놀면 3월에 다 뜯어고쳐야 합니다.')]),
+      T('r2',2,'4주','교원학습공동체 구성','희망 조사 → 공동체별 주제·리더 선정 → 명단 확정','office','교육과정지원과','1021','2025.02.07.',4,'단위학교는 교원학습공동체를 자율적으로 구성하여 3월 21일까지 운영계획을 제출하여 주시기 바랍니다.',
+        [W(P1,'시기 조정','올해는 2월 말에 구성했는데, 전입 교사가 확정되는 3월 첫 주에 하는 게 더 나아요. 2월엔 희망 조사만 받아두세요!',3),
+         W(P2,'시기 조정','2월 구성 → 3월에 전입 선생님들 다시 배치하느라 두 번 일했어요. 3월 초 추천합니다.',3)]),
+      T('r3',2,'4주','학업성적관리규정 개정 검토','전년도 개정 사항·교육청 지침 반영 여부 확인 후 학업성적관리위원회 안건 상정','sido','중등교육과','1187','2025.02.11.',3,'2025학년도 중학교 학업성적 관리 시행지침 개정 사항을 학교 규정에 반영하여 주시기 바랍니다.'),
+      T('r4',3,'2주','교원학습공동체 운영계획 제출','공동체별 계획서 취합 → 내부결재 → 업무관리시스템 보고','office','교육과정지원과','1021','2025.02.07.',4,'운영계획은 붙임 서식에 따라 작성하여 3월 21일(금)까지 업무관리시스템으로 제출',
+        [W(P2,'주의','서식이 매년 조금씩 바뀝니다. 작년 파일 복붙하지 말고 꼭 붙임 서식 새로 받으세요.')]),
+      T('r5',3,'2주','학업성적관리위원회 개최','평가계획·성적 반영 비율 심의, 회의록 작성','school','','212','2025.03.05.',3,'학업성적관리위원회를 개최하여 교과별 평가계획을 심의하고자 합니다.'),
+      T('r6',3,'3주','학교자율과제(연구학교) 운영계획 제출','과제 주제 확정, 예산 편성안 포함','office','교육과정지원과','1342','2025.03.04.',2,'학교자율과제 운영계획서를 3월 28일까지 제출하여 주시기 바랍니다.'),
+      T('r7',4,'1주','학부모 공개수업 주간 운영','교과별 공개 일정표 → 가정통신문 → 참관록 회수','school','','455','2025.03.24.',3,'학부모 공개수업 주간을 4월 7일~11일 운영하고자 합니다.',
+        [W(P1,'꿀팁','참관록은 구글폼 QR로 받으면 회수율이 2배예요.')]),
+      T('r8',4,'3주','교육과정 컨설팅 신청','희망 분야 조사 후 교육지원청 신청','office','교육과정지원과','1618','2025.04.01.',2,'교육과정 컨설팅을 희망하는 학교는 4월 18일까지 신청하여 주십시오.'),
+      T('r9',5,'2주','교원 연수 수요조사 회신','교내 자율연수 희망 주제 조사','office','중등교육지원과','1903','2025.04.30.',2,'2학기 교원 연수 수요조사를 5월 16일까지 회신하여 주시기 바랍니다.'),
+      T('r10',6,'3주','교원학습공동체 중간 점검','공동체별 운영 현황·예산 집행률 확인','school','','790','2025.06.09.',2,'교원학습공동체 1학기 운영 현황을 점검하고자 합니다.'),
+      T('r11',7,'1주','1학기 교육과정 운영 자체평가','교사 설문 + 교과협의회 의견 수합','school','','851','2025.06.27.',3,'1학기 교육과정 운영에 대한 자체평가를 실시하고자 합니다.',
+        [W(P2,'방법 개선','설문은 방학 직전에 하면 응답률이 바닥입니다. 기말고사 끝난 직후 주에 돌리세요.',7)]),
+      T('r12',8,'3주','2학기 교육과정 수정·평가계획 확정','변경 사항 학업성적관리위원회 재심의','school','','903','2025.08.11.',2,'2학기 교과별 평가계획 변경 사항을 심의하고자 합니다.'),
+      T('r13',9,'2주','차년도 연구학교 공모 신청','공모 주제 검토 → 교직원 동의 → 신청서 제출','sido','교육과정과','5521','2025.08.29.',2,'2026학년도 연구학교 공모 신청서를 9월 19일까지 제출하여 주시기 바랍니다.'),
+      T('r14',10,'2주','수업나눔 축제 참가 신청','공개 수업자 섭외, 수업 지도안 제출','office','교육과정지원과','3310','2025.09.22.',1,'수업나눔 축제 참가 희망 교사 명단을 10월 17일까지 제출하여 주시기 바랍니다.'),
+      T('r15',11,'1주','차년도 교육과정 편성 설문','교사·학생·학부모 3주체 설문','school','','1204','2025.10.31.',3,'2026학년도 교육과정 편성을 위한 교육공동체 설문을 실시하고자 합니다.',
+        [W(P1,'시기 조정','11월 첫 주는 너무 늦었어요. 10월 말에 시작해야 12월 평가회 자료로 쓸 수 있습니다.',10)]),
+      T('r16',11,'4주','교원학습공동체 결과보고서 제출','공동체별 결과물·사진·예산 정산','office','교육과정지원과','4417','2025.11.03.',3,'교원학습공동체 운영 결과보고서를 11월 28일까지 제출하여 주시기 바랍니다.'),
+      T('r17',12,'3주','학교교육과정 평가회','설문 결과 공유 → 개선안 도출 → 협의록','school','','1330','2025.12.01.',3,'2025학년도 학교교육과정 평가회를 다음과 같이 개최하고자 합니다.'),
+      T('r18',1,'2주','차년도 교육과정 편성(안) 작성','평가회 개선안 반영, 시수 배정안 초안','school','','25','2026.01.06.',2,'2026학년도 교육과정 편성(안)을 작성하고자 합니다.',
+        [W(P1,'꿀팁','1월에 초안 잡아두면 2월 업무분장 끝나고 새 담당자가 훨씬 편해요. 다음 사람을 위해…🙏')]),
+    ]
+  },
+  violence: {
+    name: '생활·학교폭력', emoji: '🛡️',
+    aliases: ['학폭','학교폭력','생활','생활부장','생활지도','인성부장','인성','교권','학생부','학생안전'],
+    related: ['counsel'],
+    tasks: [
+      T('v1',2,'4주','학생생활규정 개정 확정','학생·학부모 의견 수렴 결과 반영, 학교운영위원회 심의','school','','98','2025.02.10.',3,'학생생활규정 개정안을 학교운영위원회에 상정하고자 합니다.'),
+      T('v2',3,'1주','학교폭력 전담기구 구성','전담기구 위원 위촉, 업무 분장','sido','민주시민생활교육과','2210','2025.02.20.',4,'각 학교는 학교폭력 전담기구를 3월 7일까지 구성하여 주시기 바랍니다.',
+        [W(P3,'주의','학부모 위원 위촉 공문을 미리 보내야 일정 맞출 수 있어요. 2월 말 발송 추천.',2)]),
+      T('v3',3,'3주','학교폭력 예방교육 연간계획 수립','학기별 2회 이상 예방교육, 어울림 프로그램 포함','office','교육지원과','1544','2025.03.04.',4,'학교폭력 예방교육 연간 계획을 수립하여 3월 21일까지 제출'),
+      T('v4',4,'2주','1차 학교폭력 실태조사 안내·독려','가정통신문 발송, 학급별 참여율 확인','sido','민주시민생활교육과','3876','2025.03.31.',3,'2025년 1차 학교폭력 실태조사를 4월 14일~5월 13일 실시합니다.',
+        [W(P3,'꿀팁','참여율 담임 단톡에 매일 공유하면 마감 전에 95% 찍습니다.')]),
+      T('v5',7,'2주','학교폭력 예방교육 실적 제출','1학기 실적 입력','office','교육지원과','2980','2025.06.30.',2,'1학기 학교폭력 예방교육 실적을 7월 11일까지 제출하여 주시기 바랍니다.'),
+      T('v6',9,'3주','2차 학교폭력 실태조사(표본)','표본 학년 안내 및 참여 독려','sido','민주시민생활교육과','6120','2025.09.01.',2,'2차 학교폭력 실태조사(표본조사)를 9월 중 실시합니다.'),
+      T('v7',12,'2주','학교폭력 사안처리 현황 보고','연간 사안 처리 결과 정리','office','교육지원과','4771','2025.11.24.',2,'학교폭력 사안처리 현황을 12월 12일까지 보고하여 주시기 바랍니다.'),
+    ]
+  },
+  eval:    { name: '평가·학적', emoji: '📝', aliases: ['평가','성적','학적','교무','교무부장','나이스'], related: ['research'], tasks: [] },
+  counsel: { name: '상담·Wee', emoji: '💬', aliases: ['상담','상담부','Wee클래스','위클래스','위기학생','전문상담'], related: ['violence'], tasks: [] },
+  info:    { name: '정보·디지털', emoji: '💻', aliases: ['정보','정보부장','정보화','디지털','에듀테크','디지털선도','디벗'], related: [], tasks: [] },
+  career:  { name: '진로·진학', emoji: '🧭', aliases: ['진로','진로부장','진로진학','자유학기','진로상담','진학'], related: ['counsel'], tasks: [] },
+  pe:      { name: '체육·건강', emoji: '🏃', aliases: ['체육','체육부장','스포츠클럽','학교스포츠','건강체력','팝스'], related: [], tasks: [] },
+};
+// 사용자 업로드로 생긴 업무 복원
+Object.entries(S.uploads).forEach(([k, u]) => { if (!DUTIES[k]) DUTIES[k] = { name: u.name, emoji: '📁', aliases: [u.name], related: [], tasks: [] }; });
+
+// 키워드별 자료 건수(목업 = 결정적 난수)
+const kwCount = w => { let h = 0; for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 997; return 3 + h % 60; };
+// 내가 고친 지도가 없으면: 기본 예시 + 내가 올린 카드 + 다른 선생님이 공유한 카드(같은 업무 이름)
+const tasksOf = k => S.mine[k] || [...DUTIES[k].tasks, ...((S.uploads[k] || {}).tasks || []), ...(window.SHARED.cards[DUTIES[k].name] || [])];
+const hasData = k => tasksOf(k).length > 0;
+const dutyOfWord = w => Object.keys(DUTIES).find(k => DUTIES[k].aliases.some(a => a === w)) ||
+                        Object.keys(DUTIES).find(k => DUTIES[k].aliases.some(a => a.includes(w) || (w.length > 1 && w.includes(a))));
+const selectedDuties = () => [...new Set(S.tags.map(dutyOfWord).filter(Boolean))];
+
+/* 초성 검색 */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = s => [...s].map(c => { const n = c.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? CHO[Math.floor(n / 588)] : c; }).join('');
+const isCho = s => [...s].every(c => CHO.includes(c));
+const ALL_KW = [...new Set(Object.values(DUTIES).flatMap(d => d.aliases))];
+
+</script>
+<script>
+/* =========================================================
+   에듀-루트 — 공통 UI · 온보딩 · 검색 · 로드맵
+   ========================================================= */
+
+/* ---------------- 공통 UI ---------------- */
+function toast(msg, undoable) {
+  $$('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  // undoable: true면 전체 되돌리기(Ctrl+Z), 함수면 그 화면 전용 되살리기
+  if (undoable) { const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = '되돌리기'; b.onclick = () => { t.remove(); typeof undoable === 'function' ? undoable() : undo(); }; t.appendChild(b); }
+  document.body.appendChild(t); setTimeout(() => t.remove(), undoable ? 5000 : 2600);
+}
+
+/* ---------------- 되돌리기 (Ctrl+Z) / 다시 실행 (Ctrl+Y) ---------------- */
+// 사용자가 바꾸는 데이터만 스냅샷으로 저장 (최근 50번)
+const HIST = [], REDO = [];
+const undoState = () => JSON.stringify({ mine: S.mine, checks: S.checks, fb: S.fb, uploads: S.uploads, deadlines: S.deadlines });
+function snapshot(label) { HIST.push({ label, s: undoState() }); if (HIST.length > 50) HIST.shift(); REDO.length = 0; }
+function restore(from, to, verb) {
+  const h = from.pop(); if (!h) return toast(verb === '되돌렸어요' ? '되돌릴 작업이 없어요' : '다시 실행할 작업이 없어요');
+  to.push({ label: h.label, s: undoState() });
+  Object.assign(S, JSON.parse(h.s)); EDIT_ID = null; save(); render(); toast(`${verb} · ${h.label}`);
+}
+const undo = () => restore(HIST, REDO, '되돌렸어요');
+const redo = () => restore(REDO, HIST, '다시 실행했어요');
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  // 글자 입력 중에는 브라우저 기본 되돌리기(글자 단위)를 그대로 씀
+  if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+
+// 공유 지도는 그대로 두고, 처음 고칠 때 내 로드맵으로 복사
+let EDIT_ID = null;
+const mineOf = k => S.mine[k] || (S.mine[k] = JSON.parse(JSON.stringify(tasksOf(k))));
+function modal(html, onMount) {
+  const L = $('#layer');
+  L.innerHTML = `<div class="modal-bg"><div class="modal box">${html}<button class="btn sm x" data-close>✕</button></div></div>`;
+  const bg = $('.modal-bg', L);
+  bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-close]')) closeModal(); });
+  onMount && onMount($('.modal', L));
+}
+const closeModal = () => $('#layer').innerHTML = '';
+function go(view) { S.view = view; save(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+function renderChrome() {
+  const views = [['home','업무 찾기'],['roadmap','로드맵'],['upload','공문 올리기'],['message','메시지 → 캘린더'],['deadlines','마감']];
+  const hot = S.deadlines.filter(d => dday(d.date) >= 0 && dday(d.date) <= 3);
+  $('#nav').innerHTML = S.profile ? views.map(([v,l]) => `<button data-go="${v}" class="${S.view===v?'on':''}">${l}${v==='deadlines' && S.deadlines.length ? `<span class="cnt">${S.deadlines.length}</span>` : ''}</button>`).join('') : '';
+  $('#profileChip').textContent = S.profile ? `${S.profile.level} · ${S.profile.office}` : '소속 선택 전';
+  $('#alertbar').innerHTML = S.profile && hot.length ? `<div class="alertbar"><div class="wrap"><span class="bell"></span> 마감 임박
+    ${hot.map(d => `<span class="tag">${dday(d.date) ? 'D-' + dday(d.date) : 'D-DAY'} · ${esc(d.title)}</span>`).join('')}
+    <button class="btn sm" data-go="deadlines" style="margin-left:auto">마감 확인하기</button></div></div>` : '';
+}
+
+/* ================= 0. 온보딩 ================= */
+function viewOnboard() {
+  const p = S.profile || {}; const tmp = { level: p.level || '', sido: p.sido || '', office: p.office || '' };
+  const c = S.consent || { svc: false, share: true, fb: true };
+  $('#app').innerHTML = `
+  <section class="hero">
+    <div>
+      <span class="sticker">Edu-Route · 학교 업무 내비게이터</span>
+      <h1>흩어진 공문을<br><span class="hl">1년 업무 지도</span>로.</h1>
+      <p class="lead">작년 공문으로 올해 할 일을 한눈에.</p>
+      <div class="box" style="padding:28px;display:flex;flex-direction:column;gap:22px">
+        <div class="field"><label>학교급</label><div class="seg" id="lv">${LEVELS.map(l => `<button data-v="${l}" class="${tmp.level===l?'on':''}">${l}</button>`).join('')}</div></div>
+        <div class="row">
+          <div class="field grow"><label>시·도</label><select class="input" id="sido"><option value="">선택</option>${SIDO.map(s => `<option ${tmp.sido===s?'selected':''}>${s}</option>`).join('')}</select></div>
+          <div class="field grow"><label>교육지원청</label><select class="input" id="office"></select></div>
+        </div>
+        <div class="count-preview" id="preview"></div>
+        <div class="consent">
+          <b>데이터 이용 동의</b>
+          <label><input type="checkbox" id="c1" ${c.svc?'checked':''}><span><span class="req">[필수]</span> 서비스 이용·AI 분석<small>개인정보는 가린 뒤 분석 · <span class="nb">원문은 30일 뒤 삭제</span></small></span></label>
+          <label><input type="checkbox" id="c2" ${c.share?'checked':''}><span>[선택] 업무 지도 공유<small>공개 공문의 업무 카드만 익명으로</small></span></label>
+          <label><input type="checkbox" id="c3" ${c.fb?'checked':''}><span>[선택] 내 팁 공개<small>연도·학교급·업무로만 표시</small></span></label>
+        </div>
+        <button class="btn primary" id="start" style="font-size:15px;padding:13px">시작하기</button>
+      </div>
+    </div>
+    <div class="floaters" aria-hidden="true">
+      <div class="box card-f float-1"><div class="muted" style="font-size:14px;font-weight:600;margin-bottom:10px">3월 · 할 일 4개</div><div style="display:grid;gap:10px"><span class="hf-tickline"><i class="hf-tick"></i>공동체 운영계획 제출</span><span class="hf-tickline"><i class="hf-tick is-late"></i>성적관리위원회 개최</span></div></div>
+      <div class="box card-f float-2"><div style="display:flex;align-items:center;justify-content:space-between"><span class="hf-badge">D-3</span><img src="google-calendar.svg" alt="" width="28" height="30"></div><p style="margin:12px 0 0;font-size:18px;line-height:1.4">마감일은<br><b>구글 캘린더</b>로.</p></div>
+      <div class="box card-f float-3"><div style="font-size:14px;font-weight:700;color:#8a6a2f">선배 팁</div><p style="margin:8px 0 0;font-size:19px;word-break:keep-all">“3월 첫 주에 구성하세요.”</p></div>
+    </div>
+  </section>`;
+  const preview = () => {
+    const ok = tmp.level && tmp.sido && tmp.office;
+    $('#preview').innerHTML = ok
+      ? `<span>${esc(tmp.office)} ${tmp.level} — 공문 <b>${kwCount(tmp.office)*7}건</b> · 선배 팁 <b>${kwCount(tmp.level+tmp.sido)}개</b>가 등록되어 있어요</span>`
+      : '소속을 고르면 자료 수를 보여드려요';
+  };
+  const fillOffice = () => {
+    if (tmp.sido && !officesOf(tmp.sido).includes(tmp.office)) tmp.office = officesOf(tmp.sido)[0];
+    $('#office').innerHTML = tmp.sido ? officesOf(tmp.sido).map(o => `<option ${tmp.office===o?'selected':''}>${o}</option>`).join('') : '<option value="">시·도를 먼저 선택</option>';
+    preview();
+  };
+  $$('#lv button').forEach(b => b.onclick = () => { tmp.level = b.dataset.v; $$('#lv button').forEach(x => x.classList.toggle('on', x === b)); preview(); });
+  $('#sido').onchange = e => { tmp.sido = e.target.value; tmp.office = ''; fillOffice(); };
+  $('#office').onchange = e => { tmp.office = e.target.value; preview(); };
+  fillOffice();
+  $('#start').onclick = () => {
+    if (!tmp.level || !tmp.sido || !tmp.office) return toast('학교급 · 시·도 · 교육지원청을 모두 골라주세요');
+    if (!$('#c1').checked) return toast('필수 동의 항목에 체크해 주세요');
+    S.profile = tmp; S.consent = { svc: true, share: $('#c2').checked, fb: $('#c3').checked, ver: 'v0.2', at: new Date().toISOString() };
+    toast(`${tmp.office} · ${tmp.level}로 저장했어요`); go('home');
+  };
+}
+
+/* ================= 1. 홈 · 검색 ================= */
+function viewHome() {
+  const popular = ['연구','학폭','진로','정보','체육','상담','평가','교권'];
+  $('#app').innerHTML = `
+  <section class="search-hero">
+    <span class="sticker">업무 검색</span>
+    <h1>올해 어떤 업무를 맡으셨나요?</h1>
+    <p class="muted">업무명을 키워드로 입력하세요. 학교마다 다른 이름도 함께 찾아드려요.</p>
+    <div class="searchbox">
+      <div class="search-inner" id="sbox">
+        ${S.tags.map(t => `<span class="tagchip">#${esc(t)}<button data-rm="${esc(t)}" aria-label="삭제">✕</button></span>`).join('')}
+        <input id="q" placeholder="${S.tags.length ? '키워드 추가…' : '예: 연구, 학폭, 진로, 정보…'}" autocomplete="off">
+        <button class="btn primary" id="find" style="padding:12px 24px">지도 찾기</button>
+      </div>
+      <div class="ac box hidden" id="ac"></div>
+    </div>
+    <div class="hashtags">${popular.map(p => `<button class="chip" data-hash="${p}">#${p}</button>`).join('')}</div>
+    <p class="muted" style="font-size:12px;margin-top:12px">${S.profile.level} 선생님들이 많이 찾는 키워드</p>
+  </section>
+  <section class="howto">
+    <div class="box"><div class="num">01</div><h3>키워드로 검색</h3><p>‘학폭’을 입력해도 생활부장·인성부장 자료까지 함께 찾아요.</p></div>
+    <div class="box"><div class="num">02</div><h3>1년 지도 확인</h3><p>작년 공문을 분석한 월별 할 일과 선배의 팁을 확인해요.</p></div>
+    <div class="box"><div class="num">03</div><h3>마감은 캘린더로</h3><p>업무 메시지를 올리면 마감일을 구글 캘린더에 등록해요.</p></div>
+  </section>`;
+  const q = $('#q'), ac = $('#ac');
+  let sel = -1, list = [];
+  const showAc = () => {
+    const v = q.value.trim();
+    if (!v) { ac.classList.add('hidden'); return; }
+    list = ALL_KW.filter(k => !S.tags.includes(k) && (k.includes(v) || (isCho(v) && cho(k).startsWith(v)))).slice(0, 7);
+    if (!list.length) { ac.classList.add('hidden'); return; }
+    sel = -1;
+    ac.innerHTML = list.map((k, i) => `<button data-i="${i}"><span>#${k}</span><span class="muted" style="font-size:12px">자료 ${kwCount(k)}건</span></button>`).join('');
+    ac.classList.remove('hidden');
+    $$('button', ac).forEach(b => b.onmousedown = e => { e.preventDefault(); submit(list[+b.dataset.i]); });
+  };
+  q.oninput = showAc;
+  q.onkeydown = e => {
+    if (e.isComposing) return;
+    const bs = $$('button', ac);
+    if (e.key === 'ArrowDown' && bs.length) { e.preventDefault(); sel = (sel + 1) % bs.length; }
+    else if (e.key === 'ArrowUp' && bs.length) { e.preventDefault(); sel = (sel - 1 + bs.length) % bs.length; }
+    else if (e.key === 'Enter') { e.preventDefault(); submit(sel >= 0 && !ac.classList.contains('hidden') ? list[sel] : q.value.trim()); return; }
+    else if (e.key === 'Backspace' && !q.value && S.tags.length) { S.tags.pop(); save(); render(); setTimeout(() => $('#q').focus()); return; }
+    bs.forEach((b, i) => b.classList.toggle('sel', i === sel));
+  };
+  q.onblur = () => setTimeout(() => ac.classList.add('hidden'), 120);
+  $('#find').onclick = () => submit(q.value.trim());
+  $$('[data-rm]').forEach(b => b.onclick = () => { S.tags = S.tags.filter(t => t !== b.dataset.rm); save(); render(); });
+  $$('[data-hash]').forEach(b => b.onclick = () => submit(b.dataset.hash));
+  setTimeout(() => q.focus());
+}
+
+function submit(word) {
+  if (!word) { if (S.tags.length) return openRoadmap(); return toast('업무 키워드를 입력해 주세요'); }
+  word = word.replace(/^#/, '');
+  if (!S.tags.includes(word)) S.tags.push(word);
+  save(); suggestModal(word);
+}
+
+/* 유사 키워드 추천 팝업 */
+function suggestModal(word) {
+  const k = dutyOfWord(word);
+  let sugs = [];
+  if (k) {
+    const own = DUTIES[k].aliases.filter(a => a !== word).map(a => ({ w: a, why: `같은 업무 공문 ${kwCount(a)}건에서 함께 등장` }));
+    const rel = DUTIES[k].related.flatMap(r => DUTIES[r].aliases.slice(0, 2).map(a => ({ w: a, why: '연관 업무 · 선생님들이 함께 선택한 키워드' })));
+    sugs = [...own, ...rel].filter(s => !S.tags.includes(s.w)).slice(0, 10);
+  }
+  if (!sugs.length) return openRoadmap();
+  modal(`
+    <span class="sticker">AI 추천 키워드</span>
+    <h2>혹시 이 이름으로도 불리나요?</h2>
+    <p class="muted" style="margin:6px 0 0">‘<b>${esc(word)}</b>’와 공통점이 있는 키워드예요. 학교마다 업무 이름이 달라서, 내 업무 범위에 해당하는 것만 골라주세요. 고른 키워드의 자료까지 함께 모아 지도를 그려요.</p>
+    <div class="sug-list">${sugs.map((s, i) => `<label class="sug"><input type="checkbox" data-i="${i}"><span><b>#${esc(s.w)}</b><span class="why">${s.why}</span></span><span class="n">${kwCount(s.w)}</span></label>`).join('')}</div>
+    <div class="row"><input class="input grow" id="addkw" placeholder="+ 직접 키워드 추가 (예: 수업나눔)" style="max-width:300px"><span class="grow"></span>
+      <button class="btn" id="skip">건너뛰기</button><button class="btn primary" id="ok">태그로 추가하고 지도 보기</button></div>`,
+  m => {
+    $$('.sug input', m).forEach(c => c.onchange = () => c.closest('.sug').classList.toggle('on', c.checked));
+    $('#skip', m).onclick = () => { closeModal(); openRoadmap(); };
+    $('#ok', m).onclick = () => {
+      $$('.sug input:checked', m).forEach(c => { const w = sugs[+c.dataset.i].w; if (!S.tags.includes(w)) S.tags.push(w); });
+      const extra = $('#addkw', m).value.trim(); if (extra && !S.tags.includes(extra)) S.tags.push(extra);
+      save(); closeModal(); openRoadmap();
+    };
+  });
+}
+
+function openRoadmap() {
+  const ds = selectedDuties().filter(hasData);
+  S.month = null; S.edit = false; go('roadmap');
+  if (ds.length) toast(`${ds.map(k => DUTIES[k].name).join(' + ')} 업무 지도를 불러왔어요`);
+}
+
+/* ================= 2. 로드맵 ================= */
+const monthOrder = () => S.startFeb ? [2,3,4,5,6,7,8,9,10,11,12,1] : [1,2,3,4,5,6,7,8,9,10,11,12];
+function docLabel(t) {
+  const p = S.profile;
+  if (t.org === 'school') return `○○${p.level.replace('등학교', '').replace('학교', '')}학교-${t.no} (${t.date})`;
+  if (t.org === 'sido') return `${p.sido}교육청 ${t.dept}-${t.no} (${t.date})`;
+  if (t.org === 'upload') return `${t.docNo} (${t.date})`;
+  if (t.org === 'register') return `문서등록대장 No.${t.no} (${t.date})`;
+  return `${p.office} ${t.dept}-${t.no} (${t.date})`;
+}
+
+function viewRoadmap() {
+  const keys = selectedDuties();
+  const withData = keys.filter(hasData);
+  if (!S.tags.length) {
+    $('#app').innerHTML = `<div class="box empty-state"><h2>아직 검색한 업무가 없어요</h2><p>담당 업무 키워드부터 검색해 볼까요?</p><button class="btn primary" data-go="home">업무 검색하기</button></div>`;
+    return;
+  }
+  if (!withData.length) return viewEmpty();
+
+  // 공유 카드·팁을 불러오고, 새로 받으면 다시 그림 (cloud.js)
+  if (window.cloudLoadShared) window.cloudLoadShared(withData.map(k => DUTIES[k].name));
+  const items = withData.flatMap(k => tasksOf(k).map(t => ({ ...t, duty: k })));
+  const byM = m => items.filter(t => t.m === m).sort((a, b) => a.week.localeCompare(b.week));
+  const curM = TODAY.getMonth() + 1;
+  if (S.month == null) S.month = byM(curM).length ? curM : monthOrder().find(m => byM(m).length);
+  const doneN = items.filter(t => S.checks[t.id]).length;
+  const tipN = items.reduce((n, t) => n + t.tips.length + (S.fb[t.id] || []).length, 0);
+  const pct = Math.round(doneN / items.length * 100) || 0;
+  const m = S.month, col = MONTH_COLORS[m - 1];
+  const customized = withData.some(k => S.mine[k]);
+
+  $('#app').innerHTML = `
+  <div class="rm-head">
+    <div class="grow">
+      <div class="row" style="gap:6px">${S.tags.map(t => `<span class="tagchip" style="padding:3px 12px">#${esc(t)}</span>`).join('')}<button class="btn sm" data-go="home">+ 키워드</button></div>
+      <h1 style="margin-top:16px">${withData.map(k => esc(DUTIES[k].name)).join(' + ')} 1년 업무 지도</h1>
+      <div class="rm-meta">
+        <span class="tag">${esc(S.profile.office)} · ${S.profile.level}</span>
+        <span class="tag">전년도 기준 예상 일정</span>
+        <span class="tag">업무 ${items.length}개</span>
+        <span class="tag" style="background:var(--gold-l);color:#8a6a2f">선배 팁 ${tipN}개</span>
+        ${customized ? '<span class="tag" style="background:var(--mint-2);color:var(--sb)">내가 고친 로드맵</span>' : ''}
+      </div>
+    </div>
+    <div>
+      <div style="font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between"><span class="muted">올해 진행률</span><b style="color:var(--green)">${pct}% <span class="muted" style="font-weight:500">· ${doneN}/${items.length}</span></b></div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <span class="chip ${S.startFeb ? 'on' : ''}" data-order="1">학년도 (2월→1월)</span>
+    <span class="chip ${!S.startFeb ? 'on' : ''}" data-order="0">달력 (1월→12월)</span>
+    <span class="grow"></span>
+    <span class="muted" style="font-size:12px">카드의 ✎로 고치고 ✕로 지워요 · Ctrl+Z 되돌리기</span>
+    <button class="btn sm" id="resetMenu">지도 초기화</button>
+    <button class="btn sm primary" data-go="upload">올해 공문 추가</button>
+  </div>
+
+  <div class="arrow-scroll"><div class="arrow-wrap"><div class="arrow">
+    ${monthOrder().map(mm => { const ts = byM(mm); return `
+      <button class="mbtn ${mm === m ? 'sel' : ''} ${ts.length ? '' : 'empty'}" style="--c:${MONTH_COLORS[mm - 1]}" data-m="${mm}">
+        ${mm === curM ? '<span class="now">NOW</span>' : ''}
+        <span class="m">${mm}월</span><span class="c">${ts.length}건</span>
+        <span class="dots">${ts.slice(0, 6).map(t => `<i class="${S.checks[t.id] ? 'd' : ''}"></i>`).join('')}</span>
+      </button>`; }).join('')}
+  </div></div></div>
+
+  <div class="month-title" style="--c:${col}">
+    <span class="big">${m}월</span>
+    <h2>${m}월에 할 일 ${byM(m).length}개</h2>
+    <span class="muted" style="font-size:13px">완료한 업무는 체크해 두세요</span>
+  </div>
+  <div class="cards">
+    ${byM(m).map(t => taskCard(t, withData.length > 1)).join('')}
+    <div class="addcard" id="addCard">＋ ${m}월에 업무 추가</div>
+  </div>`;
+
+  $$('[data-order]').forEach(b => b.onclick = () => { S.startFeb = b.dataset.order === '1'; save(); render(); });
+  $$('.mbtn').forEach(b => b.onclick = () => { S.month = +b.dataset.m; save(); render(); });
+  $$('[data-check]').forEach(b => b.onclick = () => {
+    const id = b.dataset.check; snapshot(S.checks[id] ? '완료 해제' : '완료 체크'); S.checks[id] = !S.checks[id]; save(); render();
+    if (S.checks[id]) { const c = $(`[data-card="${id}"]`); c && c.classList.add('justdone'); toast('완료로 표시했어요'); }
+  });
+  $$('[data-doc]').forEach(b => b.onclick = () => docModal(items.find(t => t.id === b.dataset.doc)));
+  $$('[data-tips]').forEach(b => b.onclick = () => $(`#tips-${b.dataset.tips}`).classList.toggle('hidden'));
+  $$('[data-tipform]').forEach(f => f.onsubmit = e => {
+    e.preventDefault();
+    const id = f.dataset.tipform, text = $('textarea', f).value.trim();
+    if (!text) return toast('경험을 한 줄이라도 적어주세요');
+    snapshot('선배 팁 추가');
+    const tip = { who: `${TODAY.getFullYear()} · 나 (${S.consent.fb ? '익명 공개' : '비공개'})`, type: $('select', f).value, text, month: +$('[name=mo]', f).value || null };
+    (S.fb[id] = S.fb[id] || []).push(tip);
+    // 팁 공개에 동의했으면 다른 선생님도 보도록 공유 DB에 올림 (로그인했을 때만)
+    const tt = items.find(x => x.id === id);
+    if (S.consent.fb && window.cloudShareTip && tt) window.cloudShareTip({ taskId: id, duty: DUTIES[tt.duty].name, type: tip.type, text, month: tip.month });
+    save(); render(); $(`#tips-${id}`)?.classList.remove('hidden'); toast('다음 담당자에게 전달될 팁을 남겼어요');
+  });
+  $('#resetMenu')?.addEventListener('click', () => resetModal(withData, items));
+  $$('[data-del]').forEach(b => b.onclick = () => {
+    const [k, id] = b.dataset.del.split('|'), t = mineOf(k).find(t => t.id === id);
+    snapshot(`‘${t.title}’ 삭제`); S.mine[k] = S.mine[k].filter(t => t.id !== id); save(); render(); toast('카드를 지웠어요', true);
+  });
+  $$('[data-edit]').forEach(b => b.onclick = () => { EDIT_ID = b.dataset.edit.split('|')[1]; render(); $(`[data-card="${EDIT_ID}"] input`)?.focus(); });
+  $$('[data-editform]').forEach(f => {
+    f.onsubmit = e => {
+      e.preventDefault();
+      const [k, id] = f.dataset.editform.split('|'), t = mineOf(k).find(t => t.id === id);
+      const title = $('[name=title]', f).value.trim(); if (!title) return toast('업무명을 입력해 주세요');
+      snapshot(`‘${t.title}’ 수정`);
+      Object.assign(t, { title, m: +$('[name=m]', f).value, week: $('[name=week]', f).value, summary: $('[name=summary]', f).value.trim() });
+      EDIT_ID = null; save(); render(); toast(t.m !== S.month ? `${t.m}월로 옮겼어요` : '고쳤어요', true);
+    };
+    $('[data-cancel]', f).onclick = () => { EDIT_ID = null; render(); };
+    f.onkeydown = e => { if (e.key === 'Escape') { EDIT_ID = null; render(); } };
+  });
+  $('#addCard')?.addEventListener('click', () => addCardModal(withData[0]));
+}
+
+function taskCard(t, showDuty) {
+  const key = `${t.duty}|${t.id}`;
+  if (EDIT_ID === t.id) return `
+  <article class="box tcard editing" data-card="${t.id}">
+    <form data-editform="${key}" class="editform">
+      <label class="flabel">업무명</label>
+      <input class="input" name="title" value="${esc(t.title)}">
+      <div class="grid2">
+        <div><label class="flabel">달</label><select class="input" name="m">${[...Array(12)].map((_, i) => `<option value="${i + 1}" ${t.m === i + 1 ? 'selected' : ''}>${i + 1}월</option>`).join('')}</select></div>
+        <div><label class="flabel">주차</label><select class="input" name="week">${['1주', '2주', '3주', '4주', '2~3주'].map(w => `<option ${t.week === w ? 'selected' : ''}>${w}</option>`).join('')}</select></div>
+      </div>
+      <label class="flabel">설명 · 처리 순서</label>
+      <textarea class="input" name="summary" rows="3">${esc(t.summary)}</textarea>
+      <div class="row" style="margin-top:4px"><span class="muted" style="font-size:12px">Esc 취소</span><span class="grow"></span><button type="button" class="btn sm" data-cancel>취소</button><button class="btn sm primary">저장</button></div>
+    </form>
+  </article>`;
+  const tips = [...t.tips, ...(S.fb[t.id] || []), ...(window.SHARED.tips[t.id] || [])];
+  const moves = tips.filter(x => x.month && x.month !== t.m);
+  const sum = tips.length >= 2 && moves.length >= 2 && moves.every(x => x.month === moves[0].month)
+    ? `AI 요약: 선배 ${tips.length}명 중 ${moves.length}명이 <b>${moves[0].month}월</b>로 옮기는 걸 추천했어요`
+    : tips.length >= 2 ? `AI 요약: 선배 ${tips.length}명의 팁이 있어요. 시기·방법 위주로 확인하세요` : '';
+  const done = !!S.checks[t.id];
+  return `
+  <article class="box tcard ${done ? 'done' : ''}" data-card="${t.id}">
+    <div class="card-tools">
+      <button class="tool" data-edit="${key}" title="고치기" aria-label="고치기">✎</button>
+      <button class="tool del" data-del="${key}" title="지우기 (Ctrl+Z로 되돌리기)" aria-label="지우기">✕</button>
+    </div>
+    <div class="top">
+      <button class="check" data-check="${t.id}" aria-label="완료 체크">${done ? '✓' : ''}</button>
+      <div class="grow">
+        <div class="row" style="gap:6px;margin-bottom:4px"><span class="tag" style="background:${MONTH_COLORS[t.m - 1]}">${t.m}월 ${esc(t.week)}</span>${showDuty ? `<span class="duty-chip">${esc(DUTIES[t.duty].name)}</span>` : ''}${t.custom ? `<span class="duty-chip" style="background:var(--yellow)">${t.fromMsg ? '메시지에서' : '직접 추가'}</span>` : ''}${t.quick ? '<span class="duty-chip" style="background:var(--gold-l);color:#8a6a2f">제목 기반</span>' : ''}${t.shared ? '<span class="duty-chip">다른 선생님 공유</span>' : ''}<span class="stamp">완료</span></div>
+        <div class="ttl">${esc(t.title)}</div>
+      </div>
+    </div>
+    <div style="font-size:14px">${esc(t.summary)}</div>
+    ${t.custom ? '' : t.quick ? `<div class="receipt" style="cursor:default"><span class="grow">${esc(docLabel(t))}</span><b data-go="upload" style="cursor:pointer">공문 올려 자세히 ›</b></div>` : `<button class="receipt" data-doc="${t.id}" title="근거 공문 보기"><span class="grow">${esc(docLabel(t))}</span><b>원문 대조 ›</b></button>
+    <div class="verified">담당자 ${t.verified}명이 확인한 일정</div>`}
+    <button class="tips-btn" data-tips="${t.id}"><span>선배 팁 ${tips.length}개</span><span>${tips.length ? '펼치기 ▾' : '첫 팁 남기기 ▾'}</span></button>
+    <div class="tips hidden" id="tips-${t.id}">
+      ${sum ? `<div class="ai-sum">${sum}</div>` : ''}
+      ${tips.map(x => `<div class="tip"><div class="who">${esc(x.who)}</div><span class="type">${esc(x.type)}</span>${esc(x.text)}${x.month ? ` <b>→ ${x.month}월 추천</b>` : ''}</div>`).join('')}
+      <form class="addtip" data-tipform="${t.id}">
+        <div class="row" style="gap:6px;margin-bottom:6px">
+          <select class="input" style="width:auto;padding:6px 10px;border-width:2px"><option>시기 조정</option><option>방법 개선</option><option>주의</option><option>꿀팁</option></select>
+          <select class="input" name="mo" style="width:auto;padding:6px 10px;border-width:2px"><option value="">추천 시기(선택)</option>${[...Array(12)].map((_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join('')}</select>
+        </div>
+        <textarea class="input" placeholder="올해 해보니 이랬어요. 내년엔 이렇게 하면 더 좋을 것 같아요… (사람이 아닌 ‘업무’에 대해 적어주세요)"></textarea>
+        <button class="btn sm" style="margin-top:6px;background:var(--gold)">다음 담당자에게 남기기</button>
+      </form>
+    </div>
+    <div class="card-actions"><button class="btn sm" disabled title="다음 버전 예정">이 업무 물어보기 · 준비 중</button></div>
+  </article>`;
+}
+
+function docModal(t) {
+  modal(`
+    <span class="sticker" style="background:var(--sky)">근거 공문 · 원문 대조</span>
+    <h2 style="margin-top:12px">${esc(t.title)}</h2>
+    <div class="box" style="margin:16px 0;padding:14px;box-shadow:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--cream)">
+      <div>문서번호 · ${esc(docLabel(t))}</div>
+      <div>공개구분 · <b>공개</b> &nbsp;|&nbsp; 업무 지도 반영 · ${t.verified}명 확인</div>
+    </div>
+    <div class="doctext">…(중략)…
+2. 관련하여 <mark class="ev">${esc(t.evidence)}</mark>
+
+3. 붙임 서식을 참고하여 기한 내 처리하여 주시기 바랍니다.
+담당: <mark class="pii">홍**</mark> (☎ <mark class="pii">0**-***-****</mark>)
+…(후략)…</div>
+    <p class="muted" style="font-size:13px;margin-top:12px">공유 DB에는 원문이 아니라 <b>근거 문장 한 줄과 구조화된 카드</b>만 저장돼요. 원문 파일은 업로드한 선생님만 볼 수 있어요.</p>
+    <div class="row"><span class="grow"></span><button class="btn" data-close>닫기</button><button class="btn pink" id="report">일정이 달라요 (수정 제안)</button></div>`,
+  m => $('#report', m).onclick = () => { closeModal(); toast('수정 제안을 보냈어요. 다른 담당자 확인 후 반영돼요'); });
+}
+
+// 로드맵 초기화: 지울 범위를 고르고, 앱 전체 초기화 말고는 Ctrl+Z로 되돌릴 수 있음
+function resetModal(keys, items) {
+  const names = keys.map(k => DUTIES[k].name).join(' + ');
+  const ids = new Set(items.map(t => t.id));
+  const nChecks = Object.keys(S.checks).filter(id => ids.has(id) && S.checks[id]).length;
+  const nMine = keys.filter(k => S.mine[k]).length;
+  const nUp = keys.reduce((n, k) => n + ((S.uploads[k] || {}).tasks || []).length, 0);
+  const nFb = Object.keys(S.fb).filter(id => ids.has(id)).reduce((n, id) => n + S.fb[id].length, 0);
+  const opts = [
+    ['checks', '완료 체크만 지우기', `체크한 업무 ${nChecks}개를 모두 ‘안 함’으로. 새 학년도를 시작할 때 쓰세요.`, nChecks],
+    ['mine', '내가 고친 내용 되돌리기', '✎·✕로 고치거나 지운 카드, 직접 추가한 카드를 처음 지도로 되돌려요.', nMine],
+    ['uploads', '올린 공문으로 만든 카드 지우기', `공문·등록대장 제목으로 만든 카드 ${nUp}개를 지워요. 원래 있던 공유 지도는 남아요.`, nUp],
+    ['all', '이 업무 지도 전부 초기화', `위 세 가지와 내가 남긴 선배 팁 ${nFb}개까지 모두 지워요.`, nChecks + nMine + nUp + nFb],
+  ];
+  modal(`
+    <span class="sticker">초기화</span>
+    <h2>${esc(names)} 지도에서 무엇을 지울까요?</h2>
+    <div class="reset-list">${opts.map(([v, t, d, n], i) => `
+      <label class="reset-opt ${n ? '' : 'off'}"><input type="radio" name="rs" value="${v}" ${n ? '' : 'disabled'} ${i === 0 && n ? 'checked' : ''}>
+        <span><b>${t}</b><span class="muted">${d}</span></span></label>`).join('')}
+    </div>
+    <p class="muted" style="font-size:13px;margin:0">지운 뒤에도 <b>Ctrl+Z</b> 또는 알림의 ‘되돌리기’로 되살릴 수 있어요.</p>
+    <div class="row" style="margin-top:18px"><button class="btn sm" id="wipeAll" style="border-color:var(--red);color:var(--red)">앱 전체를 처음 상태로…</button><span class="grow"></span><button class="btn" data-close>취소</button><button class="btn primary" id="doReset">초기화</button></div>`,
+  m => {
+    $('#doReset', m).onclick = () => {
+      const v = $('input[name=rs]:checked', m)?.value; if (!v) return toast('지울 항목을 골라주세요');
+      const label = opts.find(o => o[0] === v)[1];
+      snapshot(label);
+      if (v === 'checks' || v === 'all') ids.forEach(id => delete S.checks[id]);
+      if (v === 'mine' || v === 'uploads' || v === 'all') keys.forEach(k => delete S.mine[k]);
+      if (v === 'uploads' || v === 'all') keys.forEach(k => delete S.uploads[k]);
+      if (v === 'all') ids.forEach(id => delete S.fb[id]);
+      EDIT_ID = null; S.month = null; save(); closeModal(); render(); toast(`${label} 완료`, true);
+    };
+    $('#wipeAll', m).onclick = () => {
+      const b = $('#wipeAll', m);
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '정말요? 소속·로드맵·마감 전부 지워져요 (되돌릴 수 없음) · 한 번 더 누르기'; return; }
+      try { localStorage.removeItem(KEY); } catch {}
+      location.reload();
+    };
+  });
+}
+
+function addCardModal(k) {
+  modal(`
+    <h2>업무 직접 추가</h2>
+    <p class="muted">공문에는 없지만 우리 학교에서 하는 일을 지도에 추가해요.</p>
+    <div class="field" style="margin-top:12px"><label>업무명</label><input class="input" id="nt" placeholder="예: 교과협의회 회의록 취합"></div>
+    <div class="row" style="margin-top:12px">
+      <div class="field grow"><label>월</label><select class="input" id="nm">${[...Array(12)].map((_, i) => `<option ${S.month === i + 1 ? 'selected' : ''} value="${i + 1}">${i + 1}월</option>`).join('')}</select></div>
+      <div class="field grow"><label>주차</label><select class="input" id="nw"><option>1주</option><option>2주</option><option>3주</option><option>4주</option></select></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>메모</label><input class="input" id="ns" placeholder="간단한 설명"></div>
+    <div class="row" style="margin-top:16px"><span class="grow"></span><button class="btn" data-close>취소</button><button class="btn primary" id="ok">추가</button></div>`,
+  m => $('#ok', m).onclick = () => {
+    const title = $('#nt', m).value.trim(); if (!title) return toast('업무명을 입력해 주세요');
+    snapshot(`‘${title}’ 추가`);
+    mineOf(k).push({ id: 'c' + Date.now(), m: +$('#nm', m).value, week: $('#nw', m).value, title, summary: $('#ns', m).value || '학교 자체 업무', custom: true, tips: [], verified: 0 });
+    S.month = +$('#nm', m).value; save(); closeModal(); render(); toast('내 로드맵에 추가했어요', true);
+  });
+}
+
+function viewEmpty() {
+  const word = S.tags[S.tags.length - 1];
+  $('#app').innerHTML = `
+  <div class="box empty-state">
+    
+    <span class="sticker" style="background:var(--orange)">자료 없음</span>
+    <h1 style="margin-top:14px;font-size:clamp(26px,4vw,40px)">‘${esc(S.tags.join(', '))}’ 업무 지도가 아직 없어요</h1>
+    <p style="max-width:560px;margin:12px auto">${esc(S.profile.office)}에는 이전 담당자가 올린 자료가 없어요.<br>가지고 계신 공문을 올려주시면 AI가 1년 로드맵을 그려드리고, <b>내년 담당자에게는 첫 번째 지도</b>가 됩니다.</p>
+    <div class="row" style="justify-content:center;margin-top:18px">
+      <span class="chip ${S.wide ? 'on' : ''}" id="wide">검색 범위 넓히기 (${S.profile.sido} 전체 → 전국)</span>
+      <button class="btn" id="reset">다른 키워드로 검색</button>
+      <button class="btn primary" data-go="upload">내 공문 올려서 지도 만들기</button>
+    </div>
+    ${S.wide ? `<p class="muted" style="margin-top:16px">전국 범위에서도 ‘${esc(word)}’ 자료가 부족해요. 첫 번째 지도를 만들어 주세요.</p>` : ''}
+    <div style="margin-top:28px"><p class="muted" style="font-size:13px">지금 지도가 있는 업무로 둘러보기</p>
+      <div class="row" style="justify-content:center">${Object.keys(DUTIES).filter(hasData).map(k => `<button class="chip" data-try="${esc(DUTIES[k].aliases[0])}">${DUTIES[k].emoji} ${esc(DUTIES[k].name)}</button>`).join('')}</div></div>
+  </div>`;
+  $('#wide').onclick = () => { S.wide = !S.wide; save(); render(); };
+  $('#reset').onclick = () => { S.tags = []; go('home'); };
+  $$('[data-try]').forEach(b => b.onclick = () => { S.tags = [b.dataset.try]; save(); openRoadmap(); });
+}
+
+</script>
+<script>
+/* =========================================================
+   에듀-루트 — 공문 업로드 · 메시지→캘린더 · 내 마감 · 렌더
+   ========================================================= */
+
+/* ================= 3. 공문 업로드 ================= */
+// 실제 버전 기준 한도 (프로토타입은 파일 이름만 다룸)
+const LIMIT = { files: 300, totalMB: 500, fileMB: 50 };
+const IMG_EXT = ['PNG', 'JPG', 'JPEG'];
+let UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
+const DOC_TPL = [
+  { due: '3. 20.(금)', m: 3, week: '3주', sum: '계획서 작성 → 내부결재 → 업무관리시스템 제출', ev: '붙임 서식에 따라 작성하여 2026. 3. 20.(금)까지 업무관리시스템으로 제출하여 주시기 바랍니다.', no: '4102', dt: '2026.03.03.', warn: '‘2025. 12. 26.’은 작년 보고일이라 마감일에서 제외했어요' },
+  { due: '4. 3.(금)', m: 4, week: '1주', sum: '대상자 명단 회신(4/3) → 4/10 참석 → 결과 공유', ev: '대상자 명단을 2026. 4. 3.(금)까지 회신하고, 2026. 4. 10.(금) 14:00 행사에 참석하여 주시기 바랍니다.', no: '5288', dt: '2026.03.24.', warn: '이 공문엔 날짜가 두 개(명단 회신 4/3, 행사 4/10) 있어요. 마감일이 맞는지 확인해 주세요' },
+  { due: '12. 5.(금)', m: 12, week: '1주', sum: '연간 실적 정리 → 예산 정산 → 결과보고서 제출', ev: '결과보고서(예산 정산 포함)를 2026. 12. 5.(금)까지 제출하여 주시기 바랍니다.', no: '9031', dt: '2026.11.17.', warn: '' },
+];
+const M = (m, week, due, sum, ev, no, dt, warn = '') => ({ m, week, due, sum, ev, no, dt, warn });
+// 업무관리시스템에서 묶음으로 내려받았다고 가정한 예시 (파일명 = 공문 제목)
+const DEMO_FILES = [
+  ['(교육과정과-2031 (본문)) 2026학년도 학교교육과정 편성·운영 계획 제출 요청.pdf', '공개', M(2, '4주', '2. 27.(금)', '교과별 시수 확정 → 교육과정위원회·학교운영위원회 심의 → 제출', '학교교육과정 편성·운영 계획을 학교운영위원회 심의를 거쳐 2026. 2. 27.(금)까지 제출하여 주시기 바랍니다.', '2031', '2026.02.04.')],
+  ['(교육과정지원과-1021 (본문)) 2026학년도 교원학습공동체 운영계획 제출 안내.pdf', '공개', M(3, '3주', '3. 20.(금)', '공동체별 계획서 취합 → 내부결재 → 업무관리시스템 제출', '교원학습공동체 운영계획을 붙임 서식에 따라 2026. 3. 20.(금)까지 제출하여 주시기 바랍니다.', '1021', '2026.02.27.', '‘2025. 12. 26.’은 작년 보고일이라 마감일에서 제외했어요')],
+  ['(서울가재울초등학교-12310 (본문)) [게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행.pdf', '공개'],
+  ['(잠실초등학교-12308 (본문)) [게시] (잠실초) 2026학년도 국제바칼로레아(IB) 연구학교 2차년도 성과 보고회 안내.pdf', '공개'],
+  ['2026학년도 학업성적관리위원회 개최 계획(내부결재).hwpx', '비공개', M(3, '2주', '3. 13.(금)', '평가계획 취합 → 위원회 개최 → 회의록 작성', '학업성적관리위원회를 2026. 3. 13.(금)까지 개최하여 교과별 평가계획을 심의하고자 합니다.', '212', '2026.03.05.')],
+  ['(교육과정지원과-1618 (본문)) 2026 교육과정 컨설팅 역량강화 연수 신청 안내.odt', '공개'],
+  ['2026 수업나눔 축제 참가 신청 안내(희망교 대상).hwpx', '공개', M(10, '2주', '10. 16.(금)', '희망 교사 섭외 → 지도안 작성 → 참가 신청', '참가를 희망하는 학교는 2026. 10. 16.(금)까지 신청하여 주시기 바랍니다.', '3310', '2026.09.21.')],
+  ['교원 연수 수요조사 회신 요청.jpg', '공개', M(5, '2주', '5. 15.(금)', '교내 희망 주제 조사 → 취합 → 회신', '2학기 교원 연수 수요조사 결과를 2026. 5. 15.(금)까지 회신하여 주시기 바랍니다.', '1903', '2026.04.30.')],
+  ['(교육과정지원과-1021 (첨부1)) 교원학습공동체 운영계획서 서식.hwpx'],
+  ['(교육과정과-2031 (첨부1)) 2026학년도 교육과정 편성 지침.pdf'],
+  ['2026 교육정책 홍보 리플릿 배부 알림.pdf', '공개'],
+  ['(교육과정지원과-2980 (본문)) 학교자율과제 중간 점검 자료 제출.pdf', '공개', M(7, '1주', '7. 10.(금)', '추진 실적 정리 → 예산 집행률 확인 → 점검 자료 제출', '학교자율과제 1학기 추진 실적과 예산 집행 현황을 2026. 7. 10.(금)까지 제출하여 주시기 바랍니다.', '2980', '2026.06.22.')],
+  ['디지털 선도학교 운영 결과 보고 요청(해당교).pdf', '공개', M(12, '1주', '12. 4.(금)', '연간 실적 정리 → 결과보고서 제출', '해당 학교는 운영 결과보고서를 2026. 12. 4.(금)까지 제출하여 주시기 바랍니다.', '9031', '2026.11.17.')],
+  ['2026학년도 학교교육과정 평가회 운영 결과 보고.hwp', '공개'],
+];
+
+const OK_EXT = ['PDF', 'ODT', 'HWPX', 'HWP', 'PNG', 'JPG', 'JPEG'];
+// 업무관리시스템 저장형식 ①: "(문서번호 (본문)) 문서의제목.pdf" — 문서번호로 본문·첨부를 한 공문으로 묶음
+const NAME_RE = /^\((.+?-\d+)\s*\((본문|첨부[^)]*)\)\)\s*(.+)$/;
+function mkFile(name, extra = {}) {
+  const ext = (name.split('.').pop() || '').toUpperCase(), m = name.match(NAME_RE);
+  return { name, ext, lvl: '공개', docNo: m ? m[1] : null, kind: m ? (m[2] === '본문' ? '본문' : '첨부') : '본문', ...extra };
+}
+// 문서등록대장 표를 드래그해 복사했을 때의 모양(탭 구분)을 흉내 낸 예시
+const SAMPLE_REGISTER = "\t\t12288\t2026학년도 학교교육과정 편성·운영 계획 제출 요청\t강혜주\t이근희\t2026-02-04\n\t\t12291\t2026년 1차 학교폭력 실태조사 실시 안내\t강혜주\t이근희\t2026-02-06\n\t\t12295\t2026학년도 교원학습공동체 운영계획 제출 안내\t강혜주\t이근희\t2026-02-27\n\t\t12297\t2026 학교스포츠클럽 리그 참가 신청 안내\t강혜주\t이근희\t2026-03-02\n\t\t12301\t2026학년도 학업성적관리위원회 개최 계획(내부결재)\t강혜주\t이근희\t2026-03-05\n\t\t12303\t2026 교육과정 컨설팅 역량강화 연수 신청 안내\t강혜주\t이근희\t2026-03-06\n\t\t12305\t2026 교육정책 홍보 리플릿 배부 알림\t강혜주\t이근희\t2026-03-09\n\t\t12308\t[게시] (잠실초) 2026학년도 국제바칼로레아(IB) 연구학교 2차년도 성과 보고회 안내\t강혜주\t이근희\t2026-03-11\n\t\t12310\t[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행\t강혜주\t이근희\t2026-03-12\n\t\t12344\t교원 연수 수요조사 회신 요청\t강혜주\t이근희\t2026-04-30\n\t\t12371\t학교자율과제 중간 점검 자료 제출\t강혜주\t이근희\t2026-06-22\n\t\t12398\t2026 수업나눔 축제 참가 신청 안내(희망교 대상)\t강혜주\t이근희\t2026-09-21\n\t\t12412\t2026 진로체험의 날 운영 계획 제출\t강혜주\t이근희\t2026-09-28\n\t\t12436\t디지털 선도학교 운영 결과 보고 요청(해당교)\t강혜주\t이근희\t2026-11-17";
+const cleanTitle = n => n.replace(/\.[^.]+$/, '').replace(NAME_RE, '$3').replace(/^\[게시\]\s*/, '').trim();
+// 같은 문서번호의 본문이 있으면 첨부파일은 그 공문에 딸린 파일로 취급
+const parentOf = f => f.kind === '첨부' && f.docNo ? UP.files.find(p => p.kind === '본문' && p.docNo === f.docNo) : null;
+const attachCount = f => f.docNo ? UP.files.filter(a => a.kind === '첨부' && a.docNo === f.docNo).length : 0;
+// 제목에 다른 업무의 키워드만 있고 내 업무(+연관 업무) 키워드는 없으면 다른 업무 공문으로 봄
+const myDutyKey = () => Object.keys(DUTIES).find(k => DUTIES[k].name === UP.duty) || dutyOfWord(UP.duty || '');
+function otherDuty(t) {
+  const k = myDutyKey(); if (!k) return null;
+  const mineKeys = [k, ...DUTIES[k].related];
+  const hit = kk => DUTIES[kk].aliases.some(a => a.length >= 2 && t.includes(a));
+  if (mineKeys.some(hit)) return null;
+  return Object.keys(DUTIES).find(kk => !mineKeys.includes(kk) && hit(kk)) || null;
+}
+// 문서등록대장 붙여넣기 → [{no, title}] (탭으로 나뉜 표 복사 / 한 줄에 제목만 둘 다 처리)
+function parseRegister(text) {
+  const seen = new Set(), out = [];
+  const DATE_RE = /(20\d\d)[.\-/]\s?(\d{1,2})[.\-/]\s?(\d{1,2})/;
+  text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+    let no = '', title = '';
+    const cells = line.split('\t').map(c => c.trim()).filter(Boolean);
+    const dm = line.match(DATE_RE);
+    if (cells.length > 1) {
+      no = cells.find(c => /^\d{2,7}$/.test(c)) || '';
+      // 표 머리행(상태·제목·기안자…)처럼 번호도 날짜도 없는 줄은 건너뜀
+      if (!no && !dm) return;
+      title = cells.filter(c => !/^[\d\s.:\-/]+$/.test(c) && c.length >= 6).sort((a, b) => b.length - a.length)[0] || '';
+    } else {
+      const m = line.match(/^(\d{2,7})\s+(.+)$/); [no, title] = m ? [m[1], m[2]] : ['', line];
+      title = title.replace(/(\s+[가-힣]{2,4}){1,2}\s+\d{4}[.\-]\d{1,2}[.\-]\d{1,2}.*$/, '');
+    }
+    title = title.replace(/^(게시|접수|생산)\s+/, '').trim();
+    if (title.length < 6 || /^(제목|번호|상태|문서번호)/.test(title) || /아이콘|설명$/.test(title) || seen.has(title)) return;
+    seen.add(title);
+    out.push({ no, title, date: dm ? `${dm[1]}.${dm[2].padStart(2, '0')}.${dm[3].padStart(2, '0')}.` : '', m: dm ? +dm[2] : null, d: dm ? +dm[3] : null });
+  });
+  return out;
+}
+// 업로드 중인 업무가 없으면 새 업무로 만들고 key 반환
+function ensureDuty() {
+  let k = Object.keys(DUTIES).find(k => DUTIES[k].name === UP.duty) || dutyOfWord(UP.duty);
+  if (!k) { k = 'u_' + Date.now(); DUTIES[k] = { name: UP.duty, emoji: '', aliases: [UP.duty], related: [], tasks: [] }; ALL_KW.push(UP.duty); }
+  return k;
+}
+const normT = s => s.replace(/\[게시\]/g, '').replace(/[\s()\[\]·.,\-_]/g, '');
+const matchShort = title => (UP.short || []).find(s => { const a = normT(s.title), b = normT(title); return a && b && (a.includes(b) || b.includes(a)); });
+// 프로토타입: 공문 제목 기반 규칙 분류. 실제 버전은 AI가 수신처·본문·붙임까지 읽고 판단
+function classify(name) {
+  const t = name.replace(/\.[^.]+$/, '');
+  const mine = (S.profile.school || '').replace(/\s/g, '');
+  const sch = (t.match(/\(([^()]{1,15}?(?:초|중|고|학교))\)/) || [])[1];
+  const isMine = sch && mine && (mine.includes(sch.replace(/(학교)$/, '')) || sch.includes(mine.replace(/(등학교|학교)$/, '')));
+  const act = /(제출|보고|회신|수립|개최|점검|요청|구성|입력|심의)/.test(t);
+  if (sch && !isMine) return ['out', `다른 학교(${sch}) 소식 · 우리 학교 처리 업무 아님`];
+  if (/^\[?게시\]?/.test(t)) return ['out', '게시 공문 · 처리 요청 없음'];
+  const other = otherDuty(t);
+  if (other) return ['out', `다른 업무(${DUTIES[other].name}) 공문`];
+  if (/(연수|홍보|리플릿|카드뉴스|소식지|배부|알림)/.test(t) && !/(제출|보고|회신|조사)/.test(t)) return ['out', '개인 신청 연수·홍보 등 참고용'];
+  if (/(희망교|희망자|해당교|희망 학교|공모)/.test(t)) return ['check', '희망·해당 학교만 처리 · 우리 학교 해당 여부 확인'];
+  if (act) return ['in', '제출·보고 등 처리 요청 있음'];
+  // 우리 학교가 직접 기안한 계획·실시·결과 문서 = 작년에 실제로 한 일의 기록
+  if (/(계획|실시|운영|협의회|위원회|결과|선정|추진|평가회|공개|편성|정산|변경|경정|집행)/.test(t)) return ['in', '업무 기록(계획·실시·결과)'];
+  return ['check', '처리 요청이 있는지 확인 필요'];
+}
+const runClassify = () => {
+  UP.files.forEach(f => {
+    [f.cls, f.why] = f.ext === 'HWP' ? ['out', '구형 HWP라 읽을 수 없음 · HWPX/PDF로 다시 저장'] : classify(f.name.replace(NAME_RE, '$3'));
+    // 등록대장 단계에서 이미 고른 공문이면 그대로 반영
+    const m = f.ext !== 'HWP' && matchShort(cleanTitle(f.name));
+    if (m) [f.cls, f.why] = ['in', `등록대장에서 고른 공문${m.no ? ` (No. ${m.no})` : ''}`];
+    f.use = f.cls !== 'out';
+  });
+  UP.files.forEach(f => { const p = parentOf(f); if (p) { f.cls = 'attach'; f.use = p.use; } });
+};
+
+async function addFiles(list) {
+  const before = UP.files.length;
+  let dup = 0;
+  const push = (nm, extra) => { if (UP.files.some(x => x.name === nm)) { dup++; return; } UP.files.push(mkFile(nm, extra)); };
+  for (const f of [...list]) {
+    const ext = (f.name.split('.').pop() || '').toUpperCase();
+    if (ext === 'ZIP') {
+      if (!window.JSZip) { toast('ZIP을 풀려면 인터넷 연결이 필요해요'); continue; }
+      try {
+        // 윈도우에서 만든 ZIP은 한글 파일명이 CP949인 경우가 많아 자동 판별
+        const z = await JSZip.loadAsync(f, { decodeFileName: b => { try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('euc-kr').decode(b); } } });
+        Object.values(z.files).forEach(e => {
+          const nm = e.name.split('/').pop();
+          if (e.dir || !nm || e.name.startsWith('__MACOSX') || nm.startsWith('.')) return;
+          if (OK_EXT.includes((nm.split('.').pop() || '').toUpperCase())) push(nm, { from: f.name });
+        });
+      } catch { toast(`${f.name}을(를) 열 수 없어요`); }
+    } else if (OK_EXT.includes(ext)) push(f.name);
+  }
+  if (UP.files.length > LIMIT.files) { UP.files.length = LIMIT.files; toast(`한 번에 ${LIMIT.files}개까지 올릴 수 있어요`); }
+  else if (UP.files.length > before || dup) toast(`공문 ${UP.files.length - before}개를 추가했어요${dup ? ` · 이미 올린 ${dup}개는 건너뜀` : ''}`);
+  render();
+}
+
+function viewUpload() {
+  if (!UP.duty) UP.duty = S.tags.length ? (DUTIES[dutyOfWord(S.tags[S.tags.length - 1])]?.name || S.tags[S.tags.length - 1]) : '';
+  const steps = ['① 파일 선택', '② 관련 공문 고르기', '③ AI 분석', '④ 개인정보 확인', '⑤ 원문 대조·수정', '⑥ 확정'];
+  const head = `<span class="sticker">공문 올리기</span>
+    <h1 style="margin-top:12px;font-size:clamp(28px,4vw,42px)">공문을 올리면 1년 지도가 그려져요</h1>
+    <div class="steps">${steps.map((s, i) => `<span class="${i + 1 === UP.step ? 'on' : i + 1 < UP.step ? 'ok' : ''}">${s}</span>`).join('')}</div>`;
+  const A = $('#app');
+
+  if (UP.step === 1) {
+    const mode = UP.mode || 'list';
+    const tabs = `<div class="mode-tabs">
+      <button data-mode="list" class="${mode === 'list' ? 'on' : ''}"><b>방법 1 · 등록대장 목록으로 먼저 거르기</b><span>제목만 붙여넣으면 받을 공문을 골라드려요 · 추천</span></button>
+      <button data-mode="files" class="${mode === 'files' ? 'on' : ''}"><b>방법 2 · 공문 파일 올리기</b><span>ZIP·PDF·ODT·HWPX·이미지</span></button>
+    </div>`;
+    const dutyBox = `<div class="field box" style="padding:18px 20px;margin-bottom:18px"><label>어떤 업무의 공문인가요?</label><input class="input" id="duty" value="${esc(UP.duty)}" placeholder="예: 연구·혁신"></div>`;
+
+    if (mode === 'list') {
+      const L = UP.list;
+      const sel = L ? L.filter(x => x.use) : [];
+      const lrow = (x, i) => `<div class="crow ${x.use ? '' : 'off'}"><input type="checkbox" data-luse="${i}" ${x.use ? 'checked' : ''} aria-label="받을 공문에 포함"><span class="regno">${esc(x.no || '-')}</span><div class="grow"><div class="fname">${esc(x.title)}</div><div class="why">${esc(x.why)}</div></div></div>`;
+      const grp = c => L.map((x, i) => ({ x, i })).filter(o => o.x.cls === c);
+      const allBtn = c => { const g = grp(c); return g.length ? `<button class="btn sm" data-all="${c}">${g.every(o => o.x.use) ? '전체 해제' : '전체 선택'}</button>` : ''; };
+      A.innerHTML = head + dutyBox + tabs + (!L ? `
+      <div class="box" style="padding:24px">
+        <ol class="howlist">
+          <li>에듀파인 업무관리 → <b>문서등록대장</b>에서 기간을 정해요 <span class="muted">(예: 작년 3월 ~ 올해 2월)</span></li>
+          <li>목록 표를 <b>드래그해서 선택 → 복사(Ctrl+C)</b>해요. 페이지가 여러 개면 페이지마다 복사해서 아래에 <b>이어 붙여도</b> 돼요</li>
+          <li>아래 칸에 <b>붙여넣기(Ctrl+V)</b> 하면, 이 업무 담당자가 처리할 공문만 골라 드려요</li>
+        </ol>
+        <textarea class="input" id="paste" style="min-height:220px;font-size:13px;line-height:1.7" placeholder="12310	[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행	강혜주	이근희	2026-03-12
+12311	2026학년도 교원학습공동체 운영계획 제출 안내	…">${esc(UP.paste || '')}</textarea>
+        <div class="row" style="margin-top:14px"><button class="btn sm" id="samplePaste">예시 목록 붙여넣기</button><span class="muted" style="font-size:12px">제목만 쓰이고, 담당자 이름 등은 저장하지 않아요</span><span class="grow"></span><button class="btn primary" id="parse">제목 분석하기</button></div>
+      </div>` : `
+      <div class="row" style="align-items:flex-end;margin-bottom:4px">
+        <div class="grow"><p style="margin:0"><b>${L.length}건</b>의 제목 중 <b style="color:var(--green)">${sel.length}건</b>만 받으면 돼요.</p>
+        <p class="muted" style="margin:4px 0 0;font-size:14px">다른 학교 소식·다른 업무·연수 안내·홍보물은 뺐어요. 체크박스로 바로잡을 수 있어요.</p></div>
+        <button class="btn sm" id="repaste">다시 붙여넣기</button>
+      </div>
+      <div class="cgroup"><div class="ghead"><b>받을 공문</b><span class="cnt-pill">${grp('in').length}</span><span class="muted">처리 요청이 있거나 작년에 실제로 한 업무 기록</span><span class="grow"></span>${allBtn('in')}</div>${grp('in').map(o => lrow(o.x, o.i)).join('') || '<div class="crow muted">없음</div>'}</div>
+      ${grp('check').length ? `<div class="cgroup review"><div class="ghead"><b>확인이 필요한 공문</b><span class="cnt-pill">${grp('check').length}</span><span class="muted">우리 학교가 해당하는지 확인해 주세요</span><span class="grow"></span>${allBtn('check')}</div>${grp('check').map(o => lrow(o.x, o.i)).join('')}</div>` : ''}
+      <div class="cgroup out"><div class="ghead"><b>받지 않아도 되는 공문</b><span class="cnt-pill">${grp('out').length}</span><span class="grow"></span>${UP.showOut ? allBtn('out') : ''}${grp('out').length ? `<button class="btn sm" id="toggleOut">${UP.showOut ? '접기' : '목록 보기'}</button>` : ''}</div>${UP.showOut ? grp('out').map(o => lrow(o.x, o.i)).join('') : ''}</div>
+      <h2 style="font-size:22px;margin:36px 0 14px">고른 ${sel.length}건으로 로드맵을 어떻게 만들까요?</h2>
+      <div class="paths">
+        <div class="box path">
+          <span class="ptag">빠르게 · 지금 바로</span>
+          <b>제목만으로 로드맵 만들기</b>
+          <p>등록일을 기준으로 달에 배치해요. 1년 흐름은 바로 보이지만 <b>마감일·처리 순서는 비어 있고</b>, 카드에 <span class="nb">‘제목 기반’</span> 표시가 붙어요. 나중에 공문을 올리면 그 카드가 자세한 카드로 바뀌어요.</p>
+          ${sel.some(x => !x.m) ? `<p class="warn" style="margin:0">등록일이 없는 ${sel.filter(x => !x.m).length}건은 달을 정할 수 없어 빠져요</p>` : ''}
+          <button class="btn primary" id="quick" ${sel.some(x => x.m) ? '' : 'disabled'}>제목만으로 바로 만들기</button>
+        </div>
+        <div class="box path">
+          <span class="ptag" style="background:var(--gold-l);color:#8a6a2f">자세히 · 공문 내려받기 필요</span>
+          <b>공문 파일까지 올려서 분석하기</b>
+          <p>에듀파인 문서등록대장에서 이 ${sel.length}건만 체크해 ZIP으로 받아 올려요. 50건씩이라 <b>ZIP ${Math.max(1, Math.ceil(sel.length / 50))}개</b>면 돼요. 저장 옵션은 <b>본문 + 첨부파일</b>, 저장형식은 <b class="nb">(문서번호 (본문)) 문서의제목</b>. <b>마감일·처리 순서·근거 문장</b>까지 채워져요.</p>
+          <details><summary class="muted" style="cursor:pointer;font-size:13px">받을 등록번호 ${sel.length}건 보기</summary><div class="regnos">${sel.map(x => esc(x.no || '-')).join(', ')}</div></details>
+          <div class="row"><button class="btn sm" id="copyNos">등록번호 복사</button><span class="grow"></span><button class="btn" id="goFiles" ${sel.length ? '' : 'disabled'}>받은 파일 올리러 가기</button></div>
+        </div>
+      </div>`);
+      $('#duty').oninput = e => UP.duty = e.target.value;
+      $$('[data-mode]').forEach(b => b.onclick = () => { UP.mode = b.dataset.mode; render(); });
+      $('#samplePaste')?.addEventListener('click', () => { UP.paste = SAMPLE_REGISTER; render(); });
+      $('#paste')?.addEventListener('input', e => UP.paste = e.target.value);
+      $('#parse')?.addEventListener('click', () => {
+        if (!UP.duty.trim()) return toast('어떤 업무의 공문인지 먼저 적어주세요');
+        const rows = parseRegister($('#paste').value);
+        if (!rows.length) return toast('공문 제목을 찾지 못했어요. 목록을 다시 복사해 주세요');
+        UP.list = rows.map(r => { const [cls, why] = classify(r.title); return { ...r, cls, why, use: cls !== 'out' }; });
+        UP.showOut = false; render(); toast(`제목 ${rows.length}건을 분석했어요`);
+      });
+      $('#repaste')?.addEventListener('click', () => { UP.list = null; render(); });
+      $('#toggleOut')?.addEventListener('click', () => { UP.showOut = !UP.showOut; render(); });
+      $$('[data-luse]').forEach(c => c.onchange = () => { UP.list[+c.dataset.luse].use = c.checked; render(); });
+      $$('[data-all]').forEach(b => b.onclick = () => { const g = grp(b.dataset.all), on = !g.every(o => o.x.use); g.forEach(o => o.x.use = on); render(); });
+      $('#quick')?.addEventListener('click', () => {
+        const k = ensureDuty();
+        const tasks = sel.filter(x => x.m).map(x => ({
+          id: 'q' + Math.random().toString(36).slice(2, 8), m: x.m, week: `${Math.min(4, Math.ceil(x.d / 7))}주`,
+          title: x.title.replace(/^\[게시\]\s*/, ''), summary: '제목만으로 만든 카드예요. 공문을 올리면 마감일과 처리 순서가 채워져요.',
+          org: 'register', no: x.no || '-', date: x.date, verified: 1, evidence: x.title, tips: [], quick: true
+        }));
+        const prev = ((S.uploads[k] || {}).tasks || []).filter(t => !tasks.some(n => n.title === t.title));
+        S.uploads[k] = { name: DUTIES[k].name, tasks: [...prev, ...tasks] };
+        delete S.mine[k];
+        if (!S.tags.some(t => dutyOfWord(t) === k)) S.tags.push(DUTIES[k].aliases[0]);
+        S.month = null; S.edit = false;
+        UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
+        save(); go('roadmap'); toast(`제목 ${tasks.length}건으로 로드맵을 만들었어요`);
+      });
+      $('#copyNos')?.addEventListener('click', async () => {
+        const txt = sel.map(x => `${x.no}\t${x.title}`).join('\n');
+        try { await navigator.clipboard.writeText(txt); toast(`등록번호와 제목 ${sel.length}건을 복사했어요`); } catch { toast('복사하지 못했어요. 목록을 직접 드래그해 복사해 주세요'); }
+      });
+      $('#goFiles')?.addEventListener('click', () => { UP.short = sel.map(x => ({ no: x.no, title: x.title })); UP.mode = 'files'; render(); window.scrollTo({ top: 0 }); });
+      return;
+    }
+
+    // 방법 2 · 파일 올리기
+    const zips = new Set(UP.files.filter(f => f.from).map(f => f.from));
+    const short = UP.short || [];
+    const got = short.filter(s => UP.files.some(f => f.kind === '본문' && matchShort(cleanTitle(f.name)) === s));
+    const missing = short.filter(s => !got.includes(s));
+    A.innerHTML = head + dutyBox + tabs + `
+    ${short.length ? `<div class="box shortbox">
+      <div class="row"><b>등록대장에서 고른 공문 ${short.length}건 중 <span style="color:var(--green)">${got.length}건</span> 올라왔어요</b><span class="grow"></span><button class="btn sm" id="backList">목록 다시 보기</button></div>
+      <div class="progress" style="margin:12px 0 4px"><i style="width:${Math.round(got.length / short.length * 100)}%"></i></div>
+      ${missing.length ? `<details><summary class="muted">아직 안 올라온 공문 ${missing.length}건</summary><ul>${missing.map(s => `<li><span class="regno">${esc(s.no || '-')}</span>${esc(s.title)}</li>`).join('')}</ul></details>` : '<p class="muted" style="margin:6px 0 0;font-size:13px">고른 공문이 모두 올라왔어요.</p>'}
+    </div>` : ''}
+    <label class="drop" id="drop">
+      <h2>공문 파일이나 ZIP 묶음을 끌어다 놓으세요</h2>
+      <p>50건씩 받은 <b>ZIP 여러 개를 한꺼번에</b> 끌어다 놓아도 돼요. 나눠서 여러 번 올려도 계속 쌓이고, 같은 파일은 한 번만 들어가요</p>
+      <div class="exts">${['ZIP', 'PDF', 'ODT', 'HWPX', 'PNG', 'JPG', 'JPEG'].map(e => `<span class="tag">${e}</span>`).join('')}</div>
+      <p class="muted" style="font-size:12px;margin-top:10px">한 번에 최대 ${LIMIT.files}개 · 합계 ${LIMIT.totalMB}MB · 파일당 ${LIMIT.fileMB}MB</p>
+      <input type="file" id="fi" multiple accept=".zip,.pdf,.odt,.hwpx,.hwp,.png,.jpg,.jpeg" hidden>
+    </label>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="demo">${short.length ? '예시: 고른 공문을 받아온 ZIP으로 체험하기' : `예시 묶음(공문 ${DEMO_FILES.length}건)으로 체험하기`}</button></div>
+    ${UP.files.length ? `
+    <div class="box" style="margin-top:22px;padding:6px 0">
+      <div class="row" style="padding:12px 20px"><b>올린 파일 ${UP.files.length}개</b>${zips.size ? `<span class="muted" style="font-size:13px">ZIP ${zips.size}개에서 풀린 파일 포함</span>` : ''}<span class="grow"></span><button class="btn sm" id="clear">모두 지우기</button></div>
+      <div class="flist">${UP.files.map((f, i) => `<div class="frow"><span class="ext">${esc(f.ext)}</span><span class="grow fname">${f.kind === '첨부' ? '<span class="tag" style="margin-right:6px">첨부</span>' : ''}${esc(f.name)}${f.from ? `<small class="muted"> · ${esc(f.from)}</small>` : ''}</span><button class="xbtn" data-rmf="${i}" aria-label="삭제">✕</button></div>`).join('')}</div>
+    </div>
+    <div class="row" style="margin-top:18px"><span class="muted" style="font-size:13px">다음 단계에서 AI가 한 번 더 확인해요</span><span class="grow"></span><button class="btn primary" id="go2">다음 · 관련 공문 고르기</button></div>` : ''}`;
+    const drop = $('#drop'), fi = $('#fi');
+    fi.onchange = () => addFiles(fi.files);
+    ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', ev => addFiles(ev.dataTransfer.files));
+    $('#duty').oninput = e => UP.duty = e.target.value;
+    $$('[data-mode]').forEach(b => b.onclick = () => { UP.mode = b.dataset.mode; render(); });
+    $('#backList')?.addEventListener('click', () => { UP.mode = 'list'; render(); });
+    $('#demo').onclick = () => {
+      if (!UP.duty.trim()) UP.duty = '연구·혁신';
+      // 고른 목록이 있으면 그 공문(+첨부)만 받아온 것처럼, 없으면 전체 예시 묶음
+      const pick = DEMO_FILES.filter(([name]) => {
+        if (!short.length) return true;
+        const f = mkFile(name);
+        return f.kind === '첨부' ? DEMO_FILES.some(([n2]) => { const p = mkFile(n2); return p.kind === '본문' && p.docNo === f.docNo && matchShort(cleanTitle(n2)); }) : !!matchShort(cleanTitle(name));
+      });
+      UP.files = pick.map(([name, lvl, meta]) => mkFile(name, { lvl: lvl || '공개', meta, from: '공문_일괄다운로드_1.zip' }));
+      render();
+    };
+    $('#clear')?.addEventListener('click', () => { UP.files = []; render(); });
+    $$('[data-rmf]').forEach(b => b.onclick = () => { UP.files.splice(+b.dataset.rmf, 1); render(); });
+    $('#go2')?.addEventListener('click', () => {
+      if (!UP.duty.trim()) return toast('어떤 업무의 공문인지 적어주세요');
+      runClassify(); UP.showOut = false; UP.step = 2; render();
+    });
+  }
+
+  if (UP.step === 2) {
+    const grp = c => UP.files.map((f, i) => ({ ...f, i })).filter(f => f.cls === c);
+    const used = UP.files.filter(f => f.use && f.cls !== 'attach').length;
+    const row = f => `
+      <div class="crow ${f.use ? '' : 'off'}">
+        <input type="checkbox" data-use="${f.i}" ${f.use ? 'checked' : ''} ${f.ext === 'HWP' ? 'disabled' : ''} aria-label="분석에 포함">
+        <div class="grow"><div class="fname">${esc(cleanTitle(f.name))}${attachCount(f) ? ` <span class="tag">첨부 ${attachCount(f)}</span>` : ''}</div><div class="why">${esc(f.why)}</div></div>
+        ${f.use ? `<span class="lvl" title="공문에 찍힌 공개구분">${['공개', '부분공개', '비공개'].map(v => `<button data-lvl="${f.i}" data-v="${v}" class="${f.lvl === v ? 'on' : ''}">${v}</button>`).join('')}</span>` : ''}
+      </div>`;
+    const ins = grp('in'), chk = grp('check'), outs = grp('out');
+    const allF = g => g.length ? `<button class="btn sm" data-fall="${g[0].cls}">${g.every(f => f.use) ? '전체 해제' : '전체 선택'}</button>` : '';
+    A.innerHTML = head + `
+    <div class="row" style="align-items:flex-start;gap:20px">
+      <div class="grow" style="min-width:300px">
+        <p style="margin:0 0 6px">AI가 공문 <b>${UP.files.filter(f => f.cls !== 'attach').length}건</b>을 읽고 <b>이 업무 담당자가 처리해야 할 공문</b>만 골랐어요.</p>
+        <p class="muted" style="margin:0;font-size:14px">다른 학교 소식, 개인 신청 연수, 홍보물처럼 처리할 일이 없는 공문은 자동으로 뺐어요. 잘못 분류된 건 체크박스로 바로잡아 주세요.</p>
+      </div>
+      ${S.profile.school ? `<span class="tag">우리 학교 · ${esc(S.profile.school)}</span>` : `<div class="field" style="min-width:240px"><label>우리 학교 이름 (다른 학교 공문 구분용)</label><input class="input" id="school" placeholder="예: 한빛중학교"></div>`}
+    </div>
+
+    <div class="cgroup"><div class="ghead"><b>반영할 공문</b><span class="cnt-pill">${ins.length}</span><span class="muted">제출·보고·개최 등 처리 요청이 있는 공문</span><span class="grow"></span>${allF(ins)}</div>${ins.map(row).join('') || '<div class="crow muted">없음</div>'}</div>
+    ${chk.length ? `<div class="cgroup review"><div class="ghead"><b>확인이 필요한 공문</b><span class="cnt-pill">${chk.length}</span><span class="muted">희망·해당 학교만 처리하는 공문이에요. 우리 학교에 해당하지 않으면 체크를 풀어주세요</span><span class="grow"></span>${allF(chk)}</div>${chk.map(row).join('')}</div>` : ''}
+    <div class="cgroup out"><div class="ghead"><b>자동 제외</b><span class="cnt-pill">${outs.length}</span><span class="muted">처리할 일이 없는 공문</span><span class="grow"></span>${UP.showOut ? allF(outs.filter(f => f.ext !== 'HWP')) : ''}${outs.length ? `<button class="btn sm" id="toggleOut">${UP.showOut ? '접기' : '목록 보기'}</button>` : ''}</div>${UP.showOut ? outs.map(row).join('') : ''}</div>
+
+    <div class="legend">
+      <b>공개구분은 왜 고르나요?</b>
+      <p><b>공개</b> 공문으로 만든 업무 카드는 이름·학교 없이 <b>내년에 같은 업무를 맡을 다른 선생님에게도</b> 보여요. <b>부분공개·비공개</b> 공문은 <b>내 로드맵에만</b> 쓰이고 다른 사람에게 보이지 않아요. 공문 오른쪽 위나 맨 아래에 찍힌 공개구분 그대로 고르면 돼요.${S.consent.share ? '' : ' (지금은 공유 동의를 하지 않아 모두 나만 봐요)'}</p>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go3" ${used ? '' : 'disabled'}>선택한 ${used}건 분석하기</button></div>`;
+    $$('[data-fall]').forEach(b => b.onclick = () => { const g = grp(b.dataset.fall).filter(f => f.ext !== 'HWP'), on = !g.every(f => f.use); g.forEach(f => { UP.files[f.i].use = on; UP.files.forEach(a => { if (parentOf(a) === UP.files[f.i]) a.use = on; }); }); render(); });
+    $$('[data-use]').forEach(c => c.onchange = () => { const f = UP.files[+c.dataset.use]; f.use = c.checked; UP.files.forEach(a => { if (parentOf(a) === f) a.use = f.use; }); render(); });
+    $$('[data-lvl]').forEach(b => b.onclick = () => { UP.files[+b.dataset.lvl].lvl = b.dataset.v; render(); });
+    $('#toggleOut')?.addEventListener('click', () => { UP.showOut = !UP.showOut; render(); });
+    $('#school')?.addEventListener('change', e => { S.profile.school = e.target.value.trim(); save(); runClassify(); render(); toast('우리 학교 이름을 저장하고 다시 분류했어요'); });
+    $('#back').onclick = () => { UP.step = 1; render(); };
+    $('#go3').onclick = () => { UP.step = 3; render(); };
+  }
+
+  if (UP.step === 3) {
+    const n = UP.files.filter(f => f.use && f.cls !== 'attach').length, na = UP.files.filter(f => f.use && f.cls === 'attach').length;
+    const ps = [['텍스트 추출', `공문 ${n}건${na ? ` + 첨부 ${na}개` : ''} · PDF · ODT · HWPX · 이미지 OCR`], ['개인정보 자동 마스킹', '이름 · 전화번호 · 이메일 · 주민번호'], ['업무·시기 구조화', '공문번호 · 업무명 · 수행 시기 · 마감일 · 근거 문장'], ['로드맵 초안 생성', '월별 카드로 배치']];
+    A.innerHTML = head + `<div class="pipeline">${ps.map((p, i) => `<div class="box pstep" id="ps${i}"><span class="ico">${i + 1}</span><div><b>${p[0]}</b><div class="muted" style="font-size:13px">${p[1]}</div></div></div>`).join('')}</div>`;
+    let i = 0;
+    const tick = () => {
+      if (S.view !== 'upload' || UP.step !== 3) return;
+      if (i > 0) { $('#ps' + (i - 1)).className = 'box pstep ok'; $('#ps' + (i - 1) + ' .ico').textContent = '✓'; }
+      if (i === ps.length) { buildDocs(); UP.step = 4; setTimeout(render, 400); return; }
+      $('#ps' + i).className = 'box pstep run'; i++; setTimeout(tick, 650);
+    };
+    tick();
+  }
+
+  if (UP.step === 4) {
+    A.innerHTML = head + `
+    <p>AI가 읽은 글자와 가린 개인정보예요. <b>진한 칸</b>이 가려진 부분이에요. 빠졌거나 잘못 가린 곳은 직접 고쳐주세요. <span class="muted">(글자를 드래그해서 선택한 뒤 ‘선택 영역 가리기’)</span></p>
+    ${UP.docs.map((d, i) => `<div class="box" style="padding:16px 18px;margin:14px 0">
+      <div class="row" style="margin-bottom:10px"><span class="ext">${esc(d.ext)}</span><b class="grow">${esc(d.title)}</b>${IMG_EXT.includes(d.ext) ? '<span class="tag" style="background:var(--gold-l);color:#8a6a2f">글자 인식이 불확실한 곳 1군데</span>' : ''}<button class="btn sm" data-mask="${i}">선택 영역 가리기</button></div>
+      <div class="doctext" contenteditable="true" data-doctext="${i}" style="max-height:240px">${d.html}</div></div>`).join('')}
+    <div class="row"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go5">확인 완료, 원문 대조하기</button></div>`;
+    $$('[data-mask]').forEach(b => b.onmousedown = e => {
+      e.preventDefault();
+      const s = window.getSelection(); if (!s.rangeCount || s.isCollapsed) return toast('가릴 글자를 먼저 드래그해 주세요');
+      const r = s.getRangeAt(0); const mk = document.createElement('mark'); mk.className = 'pii'; mk.textContent = '*'.repeat(Math.min(r.toString().length, 8));
+      r.deleteContents(); r.insertNode(mk); s.removeAllRanges(); toast('가렸어요');
+    });
+    $('#back').onclick = () => { UP.step = 2; render(); };
+    $('#go5').onclick = () => { $$('[data-doctext]').forEach(el => UP.docs[+el.dataset.doctext].html = el.innerHTML); UP.step = 5; render(); };
+  }
+
+  if (UP.step === 5) {
+    const cards = UP.docs.flatMap((d, di) => d.cards.map((c, ci) => ({ ...c, di, ci })));
+    A.innerHTML = head + `
+    <p style="margin-bottom:4px">왼쪽은 공문 원문, 오른쪽은 AI가 만든 업무 카드예요. 카드를 누르면 근거가 된 문장이 왼쪽에 표시돼요.</p>
+    <p class="muted" style="margin:0;font-size:14px"><b>참고용 날짜를 마감일로 착각</b>하지 않았는지 꼭 확인해 주세요.</p>
+    <div class="split" style="margin-top:18px">
+      <div style="position:sticky;top:90px">
+        <div class="row" style="margin-bottom:8px;gap:6px">${UP.docs.map((d, i) => `<span class="chip ${UP.sel === i ? 'on' : ''}" data-tab="${i}">${i + 1}. ${esc(d.short)}</span>`).join('')}</div>
+        <div class="doctext" id="orig">${UP.docs[UP.sel].html}</div>
+      </div>
+      <div>${cards.map(c => `
+        <div class="box xcard" data-x="${c.di}|${c.ci}">
+          <div class="row" style="gap:6px"><span class="tag">${c.di + 1}. ${esc(UP.docs[c.di].docNo)}</span><span class="tag" style="background:${UP.docs[c.di].lvl === '공개' ? 'var(--mint-2)' : 'var(--coral)'}">${UP.docs[c.di].lvl}</span></div>
+          <label class="flabel">업무명 <span>로드맵 카드 제목</span></label>
+          <input class="input" data-f="title" value="${esc(c.title)}">
+          <div class="grid2">
+            <div><label class="flabel">로드맵에 놓일 달 <span>1년 지도의 위치</span></label>
+              <select class="input" data-f="m">${[...Array(12)].map((_, i) => `<option value="${i + 1}" ${c.m === i + 1 ? 'selected' : ''}>${i + 1}월</option>`).join('')}</select></div>
+            <div><label class="flabel">마감일 <span>공문에 적힌 제출 기한</span></label>
+              <input class="input" data-f="due" value="${esc(c.due)}"></div>
+          </div>
+          <label class="flabel">처리 순서 <span>이 업무를 하는 단계 요약</span></label>
+          <input class="input" data-f="summary" value="${esc(c.summary)}">
+          ${c.warn ? `<div class="warn">${esc(c.warn)}</div>` : ''}
+        </div>`).join('')}</div>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go6">로드맵 확정</button></div>`;
+    const flash = () => { const mk = $('#orig mark.ev'); if (!mk) return; mk.scrollIntoView({ block: 'center', behavior: 'smooth' }); mk.classList.add('flash'); setTimeout(() => mk.classList.remove('flash'), 900); };
+    $$('[data-tab]').forEach(b => b.onclick = () => { UP.sel = +b.dataset.tab; render(); });
+    $$('[data-x]').forEach(card => {
+      const [di, ci] = card.dataset.x.split('|').map(Number);
+      card.onclick = e => {
+        if (e.target.closest('input,select')) return;
+        if (UP.sel !== di) { UP.sel = di; render(); $(`[data-x="${di}|${ci}"]`).classList.add('sel'); setTimeout(flash, 50); return; }
+        $$('.xcard').forEach(x => x.classList.toggle('sel', x === card)); flash();
+      };
+      $$('[data-f]', card).forEach(inp => inp.onchange = () => { UP.docs[di].cards[ci][inp.dataset.f] = inp.dataset.f === 'm' ? +inp.value : inp.value; });
+    });
+    $('#back').onclick = () => { UP.step = 4; render(); };
+    $('#go6').onclick = () => { UP.step = 6; render(); };
+  }
+
+  if (UP.step === 6) {
+    const pub = UP.docs.filter(d => d.lvl === '공개'), priv = UP.docs.filter(d => d.lvl !== '공개');
+    const n = UP.docs.reduce((a, d) => a + d.cards.length, 0);
+    const skipped = UP.files.filter(f => !f.use && f.cls !== 'attach').length;
+    A.innerHTML = head + `
+    <div class="box" style="padding:30px;max-width:680px;margin:0 auto">
+      <h2>거의 다 됐어요</h2>
+      <p>업무 카드 <b>${n}개</b>로 ‘${esc(UP.duty)}’ 로드맵을 만들어요.${skipped ? ` <span class="muted">(처리할 일이 없는 공문 ${skipped}건은 제외)</span>` : ''}</p>
+      <div class="sumrow" style="background:var(--mint-2)"><b>다른 선생님과 공유</b><span>공개 공문 ${pub.length}건 → ${S.consent.share ? `업무 카드 ${pub.reduce((a, d) => a + d.cards.length, 0)}개가 이름·학교 없이 공유돼요` : '공유 동의를 하지 않아 공유하지 않아요'}</span></div>
+      <div class="sumrow" style="background:var(--gold-l)"><b>나만 보기</b><span>부분공개·비공개 공문 ${priv.length}건 → 내 로드맵에만 쓰여요</span></div>
+      <div class="sumrow" style="background:var(--cream)"><b>올린 원본 파일</b><span>업무 카드를 만든 뒤에는 원본 파일(PDF·ODT·HWPX·이미지)이 필요 없어요. 기본으로 <b>30일 동안 보관</b>해 ‘원문 대조’에 쓰고 그 뒤 서버에서 자동으로 지워요. <b>업무 카드와 로드맵은 그대로 남아요.</b></span></div>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0 20px;font-size:14px"><input type="checkbox" id="delNow" style="width:18px;height:18px;accent-color:var(--green);margin-top:2px"><span>원본 파일을 30일 기다리지 않고 <b>지금 바로 서버에서 지우기</b><br><span class="muted" style="font-size:13px">지우면 로드맵 카드의 ‘원문 대조’에서 원문을 다시 볼 수 없어요</span></span></label>
+      <div class="row"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="confirm">확정하고 지도 보기</button></div>
+    </div>`;
+    $('#back').onclick = () => { UP.step = 5; render(); };
+    $('#confirm').onclick = () => {
+      const delNow = $('#delNow').checked;
+      let k = Object.keys(DUTIES).find(k => DUTIES[k].name === UP.duty) || dutyOfWord(UP.duty);
+      if (!k) { k = 'u_' + Date.now(); DUTIES[k] = { name: UP.duty, emoji: '', aliases: [UP.duty], related: [], tasks: [] }; ALL_KW.push(UP.duty); }
+      // 같은 공문으로 만든 ‘제목 기반’ 카드는 자세한 카드로 교체
+      const same = t => UP.docs.some(d => { const a = normT(d.title), b = normT(t.title); return a.includes(b) || b.includes(a); });
+      const prev = ((S.uploads[k] || {}).tasks || []).filter(t => !(t.quick && same(t)));
+      const tasks = UP.docs.flatMap(d => d.cards.map(c => ({
+        id: 'u' + Math.random().toString(36).slice(2, 8), m: c.m, week: c.week, title: c.title, summary: `${c.summary} · 마감 ${c.due}`,
+        org: 'upload', docNo: d.docNo, date: d.date, verified: 1, evidence: c.ev, tips: []
+      })));
+      S.uploads[k] = { name: DUTIES[k].name, tasks: [...prev, ...tasks] };
+      delete S.mine[k];
+      if (!S.tags.some(t => dutyOfWord(t) === k)) S.tags.push(DUTIES[k].aliases[0]);
+      S.month = tasks[0]?.m || null; S.edit = false;
+      const docsNow = UP.docs;
+      UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
+      // 공개 공문으로 만든 카드만, 공유에 동의했고 로그인했을 때 다른 선생님과 공유
+      const pub = S.consent.share ? docsNow.filter(d => d.lvl === '공개').flatMap(d => d.cards.map(c => ({ title: c.title, m: c.m, week: c.week, summary: `${c.summary} · 마감 ${c.due}`, docNo: d.docNo, date: d.date, evidence: c.ev }))) : [];
+      save(); go('roadmap'); toast(delNow ? '로드맵을 만들고 원본 파일은 지웠어요' : '로드맵을 만들었어요');
+      if (pub.length && window.cloudShareCards && window.cloudUser && window.cloudUser()) window.cloudShareCards(DUTIES[k].name, pub).then(n => n && toast(`공개 공문 카드 ${n}개를 다음 담당자들과 공유했어요`));
+    };
+  }
+}
+
+function buildDocs() {
+  UP.docs = UP.files.filter(f => f.use && f.ext !== 'HWP' && f.cls !== 'attach').map((f, i) => {
+    const tp = f.meta || DOC_TPL[i % DOC_TPL.length];
+    const title = cleanTitle(f.name), d = UP.duty;
+    const docNo = f.docNo ? `${S.profile.office} ${f.docNo}` : `${S.profile.office} 교육지원과-${tp.no}`;
+    const task = title.replace(/^20\d\d(학년도)?\s*/, '').replace(/\s*\((희망교 대상|해당교|내부결재)\)/, '').replace(/\s*(안내|요청|알림)$/, '');
+    const html = `수신  수신자 참조
+(경유)
+제목  ${esc(title)}
+
+1. 관련: ${esc(S.profile.sido)}교육청 ${esc(d)} 기본계획(2026.02.10.)
+2. 2025학년도 운영 결과(2025. 12. 26. 보고)를 바탕으로 2026학년도 업무를 다음과 같이 안내합니다.
+3. <mark class="ev">${esc(tp.ev)}</mark>
+4. 문의: 장학사 <mark class="pii">김**</mark> (☎ <mark class="pii">0**-***-****</mark>, <mark class="pii">*****@korea.kr</mark>)
+
+붙임  1. 서식 1부.  끝.
+
+${esc(S.profile.office)}교육장
+시행 ${esc(docNo)} (${tp.dt})  공개구분: ${f.lvl}`;
+    return {
+      file: f.name, title, short: title.length > 12 ? title.slice(0, 11) + '…' : title, ext: f.ext, lvl: f.lvl, docNo, date: tp.dt, html,
+      cards: [{ title: task, m: tp.m, week: tp.week, due: tp.due, summary: tp.sum, ev: tp.ev, warn: tp.warn }]
+    };
+  });
+  UP.sel = 0;
+}
+
+/* ================= 4. 메시지 → 캘린더 ================= */
+let MSG = { tab: 'text', text: '', imgs: [], result: null, registered: [], noClean: false, edited: false, mapDuty: '' };
+const SAMPLE_MSG = `[교감] 연구부장님, 바쁘신데 부탁 하나 드립니다.
+1) 2학기 교원학습공동체 운영 실적을 10월 17일까지 업무관리시스템에 탑재해 주세요.
+2) 수업공개의 날 참관록 양식 수정본을 이번 주 금요일까지 메신저로 회신 바랍니다.
+3) 교육과정 만족도 설문 문항은 다음 주 수요일 부장회의 전까지 준비 부탁드려요.
+감사합니다.`;
+const MAX_IMGS = 10;
+
+/* ---- 캡처 이미지 글자 읽기 (Tesseract.js · 브라우저 안에서 처리, 이미지는 외부로 보내지 않음) ---- */
+let OCR_WORKER = null;
+const OCR_STAGE = { 'loading tesseract core': '도구 불러오는 중', 'initializing tesseract': '준비 중', 'loading language traineddata': '한국어 데이터 받는 중', 'initializing api': '준비 중', 'recognizing text': '글자 읽는 중' };
+
+// 여러 장을 받아 목록에 더하고, 아직 안 읽은 것부터 차례로 읽음
+function addMsgImages(files) {
+  const ok = [...files].filter(f => f && /^image\/(png|jpe?g)$/.test(f.type));
+  if (!ok.length) return toast('PNG·JPG 이미지만 읽을 수 있어요');
+  if (MSG.imgs.length + ok.length > MAX_IMGS) return toast(`한 번에 ${MAX_IMGS}장까지 읽을 수 있어요`);
+  Promise.all(ok.map(f => new Promise(res => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.readAsDataURL(f); }))).then(srcs => {
+    srcs.forEach(src => MSG.imgs.push({ id: 'i' + Math.random().toString(36).slice(2, 8), src, raw: null }));
+    MSG.tab = 'img'; MSG.result = null; render(); runOcrQueue();
+  });
+}
+// 작은 글씨를 잘 읽도록 2배로 키우고 흑백·대비 보정
+function prepImage(src) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => {
+      const k = im.width < 1600 ? 2 : 1, c = document.createElement('canvas');
+      c.width = im.width * k; c.height = im.height * k;
+      const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.25)'; x.drawImage(im, 0, 0, c.width, c.height);
+      res(c);
+    };
+    im.onerror = rej; im.src = src;
+  });
+}
+
+// 메신저 잡음 정리: 시간·날짜·읽음 표시·이름만 있는 줄·버튼 글자·기호 줄을 빼고, 줄 끝 시간 표시는 떼어냄
+const UI_WORDS = /^(답장|전달|복사|삭제|공감|더보기|저장|저장하기|다운로드|첨부|첨부파일|보내기|전송|검색|닫기|확인|취소|로그인|메뉴|설정|대화|알림|파일|사진|이모티콘|읽음|안읽음|이름|표시|중|Google)$/;
+function cleanOcr(t) {
+  const raw = t.split('\n').map(l => l.replace(/[|¦]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const keep = [], removed = [];
+  raw.forEach(l0 => {
+    const l = l0.replace(/^\[?(오전|오후)\s*\d{1,2}[:：.]\d{2}\]?\s*/, '').replace(/\s*\[?(오전|오후)\s*\d{1,2}[:：.]\d{2}\]?$/, '')
+      .replace(/\s*(안\s?읽음|읽음)\s*\d*$/, '').replace(/^\d{1,3}\s+(?=[가-힣[(])/, '').trim();
+    const sig = (l.match(/[가-힣0-9A-Za-z]/g) || []).length;
+    const noise = sig < 3 || sig / l.length < 0.5
+      || /^\d{4}\s*[.\-년]\s*\d{1,2}\s*[.\-월]\s*\d{1,2}\s*일?\s*(\(?[월화수목금토일]\)?(요일)?)?$/.test(l)
+      || /^\d{1,3}$/.test(l)
+      || l.split(/\s+/).every(w => UI_WORDS.test(w))
+      || /^[가-힣]{2,4}(\s?(선생님|교감|교장|부장|주무관|님))?$/.test(l);
+    noise ? removed.push(l0) : keep.push(l);
+  });
+  return { raw: raw.join('\n'), text: keep.join('\n'), removed };
+}
+// 이미지 순서대로 읽은 글자를 이어 붙임 (정리본 또는 원문)
+function combineMsg() {
+  MSG.text = MSG.imgs.filter(i => i.raw != null).map(i => MSG.noClean ? i.raw : i.clean).filter(Boolean).join('\n');
+  MSG.edited = false;
+}
+const ocrConf = () => { const d = MSG.imgs.filter(i => i.conf != null); return d.length ? Math.round(d.reduce((a, i) => a + i.conf, 0) / d.length) : null; };
+const ocrRemoved = () => MSG.imgs.reduce((a, i) => a.concat(i.removed || []), []);
+const setOcrBar = () => {
+  const bar = $('#ocrBar'), lab = $('#ocrMsg'); if (!MSG.ocr) return;
+  if (bar) bar.style.width = MSG.ocr.pct + '%';
+  if (lab) lab.textContent = `${MSG.ocr.idx}/${MSG.ocr.total}장 · ${MSG.ocr.msg} ${MSG.ocr.pct}%`;
+};
+async function runOcrQueue() {
+  if (MSG.ocr) return;   // 이미 읽는 중이면 그 반복이 새 이미지까지 이어서 읽음
+  if (!window.Tesseract) { toast('글자 읽기 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'); return; }
+  const run = MSG.ocrRun = (MSG.ocrRun || 0) + 1;
+  MSG.ocr = { pct: 0, msg: '준비 중', idx: 1, total: MSG.imgs.length }; render();
+  try {
+    if (!OCR_WORKER) OCR_WORKER = await Tesseract.createWorker(['kor', 'eng'], 1, {
+      logger: m => { if (!MSG.ocr) return; Object.assign(MSG.ocr, { pct: Math.round((m.progress || 0) * 100), msg: OCR_STAGE[m.status] || '처리 중' }); setOcrBar(); }
+    });
+    let todo;
+    while ((todo = MSG.imgs.filter(i => i.raw == null)).length) {
+      if (run !== MSG.ocrRun) return;
+      const im = todo[0];
+      Object.assign(MSG.ocr, { pct: 0, msg: '글자 읽는 중', idx: MSG.imgs.indexOf(im) + 1, total: MSG.imgs.length }); setOcrBar();
+      const { data } = await OCR_WORKER.recognize(await prepImage(im.src));
+      if (run !== MSG.ocrRun) return;   // 그 사이 이미지를 모두 지웠으면 버림
+      const c = cleanOcr(data.text);
+      Object.assign(im, { raw: c.raw, clean: c.text, removed: c.removed, conf: Math.round(data.confidence) });
+    }
+    combineMsg();
+    toast(MSG.text ? `이미지 ${MSG.imgs.length}장에서 글자를 읽었어요. 틀린 곳이 있으면 고쳐주세요` : '읽을 수 있는 글자가 없어요');
+  } catch (e) {
+    if (run !== MSG.ocrRun) return;
+    console.error(e);
+    MSG.imgs.forEach(i => { if (i.raw == null) Object.assign(i, { raw: '', clean: '', removed: [], conf: null }); });
+    combineMsg(); toast('글자를 읽지 못했어요. ‘텍스트 붙여넣기’를 이용해 주세요');
+  }
+  MSG.ocr = null; if (S.view === 'message') render();
+}
+// 메시지 화면에서 Ctrl+V로 캡처 이미지 붙여넣기 (여러 장이면 추가)
+document.addEventListener('paste', e => {
+  if (S.view !== 'message') return;
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (!files.length) return;
+  e.preventDefault(); addMsgImages(files);
+});
+
+// 프로토타입용 규칙 기반 추출 (실제 버전은 LLM이 담당)
+//  - 동사가 있는 요청 문장, 또는 날짜가 적힌 줄(목록 · "항목 : 날짜")을 할 일로 봄
+//  - 날짜: 12월 2일 · 12/2 · 11.28. · 12. 2.(수) · 오늘/내일/모레 · 이번 주 금요일
+//  - 시간: 저녁 6시 · 오후 3시 30분 · 14:00 · 저녁(→18시)
+function parseMessage(text) {
+  const mk = (mo, d) => { const y = TODAY.getFullYear(); let dt = new Date(y, mo - 1, d); if (dt < addDays(-60)) dt = new Date(y + 1, mo - 1, d); return dt; };
+  const DATE_RE = /(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?<![\d.])(\d{1,2})\s*[./]\s*(\d{1,2})(?![\d])\.?/;
+  const findDate = s => {
+    const m = s.match(DATE_RE);
+    if (m) { const mo = +(m[1] || m[3]), d = +(m[2] || m[4]); if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return [mk(mo, d), 'high']; }
+    if (/오늘/.test(s)) return [addDays(0), 'high'];
+    if (/내일/.test(s)) return [addDays(1), 'high'];
+    if (/모레/.test(s)) return [addDays(2), 'high'];
+    const w = s.match(/(이번\s*주|금주|다음\s*주|차주)\s*([월화수목금토일])요일/);
+    if (w) {
+      const tgt = ('월화수목금토일').indexOf(w[2]); const base = /다음|차주/.test(w[1]) ? 7 : 0;
+      const mon = (TODAY.getDay() + 6) % 7; return [addDays(base - mon + tgt), 'mid'];
+    }
+    return null;
+  };
+  const findTime = s => {
+    let m = s.match(/(?<!\d)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/);
+    if (m) return `${m[1].padStart(2, '0')}:${m[2]}`;
+    m = s.match(/(오전|오후|아침|저녁|밤|낮)?\s*(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|(반))?/);
+    if (m) {
+      let h = +m[2]; const mi = m[4] ? 30 : +(m[3] || 0);
+      if (/오후|저녁|밤/.test(m[1] || '') && h < 12) h += 12;
+      if (!m[1] && h >= 1 && h <= 6) h += 12;   // '6시'만 있으면 업무 맥락상 오후로 봄
+      if (h > 23 || mi > 59) return '';
+      return `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}`;
+    }
+    if (/저녁/.test(s)) return '18:00';
+    if (/오후/.test(s)) return '14:00';
+    if (/오전|아침/.test(s)) return '09:00';
+    return '';
+  };
+  const verbs = /(제출|작성|입력|회신|보고|해\s*주|바랍니다|부탁드려요|부탁드립니다|부탁해요|올려|올리|업로드|게시|공개|탑재|준비|확인|검토|취합|마감|발송|신청)/;
+  const out = [];
+  text.split(/\n+/).map(s => s.trim()).filter(Boolean).forEach(raw => {
+    if (/^(감사|수고)/.test(raw) || raw.length < 4) return;
+    let line = raw.replace(/^@\S+\s*/, '')                      // @이름 멘션
+      .replace(/^[\[(（【].*?[\])）】]\s*/, '')                  // [교무부] 같은 머리표
+      .replace(/^\d+\s*[).]\s*(?!\d)/, '')                       // 1. 2) 목록 번호
+      .replace(/^[-•·▶▷■□○●]\s*/, '');
+    const fd = findDate(line);
+    if (!fd && !verbs.test(line)) return;
+    if (!fd && raw.length < 8) return;
+    if (/수정합니다|변경합니다|안내합니다|알려드립니다|공유합니다|부탁\s*하나|^\S+님,/.test(line) && !fd) return;   // 머리말
+    const time = findTime(line);
+    let note = '';
+    const arrow = line.split(/\s*(?:>>|=>|→|->)\s*/);
+    if (arrow.length > 1) { line = arrow[0]; note = arrow.slice(1).join(' ').trim(); }
+    // "항목 : 날짜" 꼴이면 앞쪽을 제목으로
+    const colon = line.match(/^(.+?)\s*[:：]\s*(.+)$/);
+    let title = colon && findDate(colon[2]) ? colon[1] : line;
+    title = title
+      .replace(DATE_RE, '')
+      .replace(/\(\s*[월화수목금토일]\s*\)/g, '')
+      .replace(/(이번|다음)\s*주\s*[월화수목금토일]요일|(금주|차주)\s*[월화수목금토일]요일|내일|오늘|모레/g, '')
+      .replace(/(오전|오후|아침|저녁|밤|낮)?\s*\d{1,2}\s*시(\s*\d{1,2}\s*분|\s*반)?|(?<!\d)\d{1,2}:\d{2}|저녁|오전|오후/g, '')
+      .replace(/\s*(까지|전까지|에)\s*/g, ' ')
+      .replace(/\s*(해\s*주세요|해\s*주시기 바랍니다|바랍니다|부탁드려요|부탁드립니다|부탁해요|주세요)[.!]?\s*$/, '')
+      .replace(/[.!,\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
+    if (!title && note) title = note.replace(/\s*(부탁해요|부탁드려요|부탁드립니다|해\s*주세요)[.!]?$/, '');
+    if (!title) return;
+    if (title.length > 42) title = title.slice(0, 41) + '…';
+    const why = fd ? (fd[1] === 'high' ? '날짜가 명시됨' : '요일 표현을 날짜로 환산') : '마감일 언급이 없어 1주 뒤로 추정';
+    out.push({ title, date: fd ? ymd(fd[0]) : ymd(addDays(7)), time, conf: fd ? fd[1] : 'low',
+      why: why + (time ? ` · ${time}` : '') + (note ? ` · 메모: ${note.slice(0, 30)}` : '') });
+  });
+  return out;
+}
+function gcalUrl(it) {
+  const n = new Date(it.date + 'T00:00:00'); n.setDate(n.getDate() + 1);
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: `[마감] ${it.title}`, dates: `${it.date.replace(/-/g, '')}/${ymd(n).replace(/-/g, '')}`, details: '에듀-루트에서 등록한 업무 마감일입니다. (알림: D-3, D-1, 당일)' });
+  return 'https://calendar.google.com/calendar/render?' + p.toString();
+}
+// 로드맵에 넣을 업무 후보: 검색한 업무 먼저, 그다음 나머지
+const mapDutyKeys = () => [...new Set([...selectedDuties(), ...Object.keys(DUTIES)])];
+
+function viewMessage() {
+  const r = MSG.result, imgs = MSG.imgs, removed = ocrRemoved(), conf = ocrConf();
+  if (!MSG.mapDuty || !DUTIES[MSG.mapDuty]) MSG.mapDuty = mapDutyKeys()[0];
+  $('#app').innerHTML = `
+  <span class="sticker">업무 메시지 → 캘린더</span>
+  <h1 style="margin-top:12px;font-size:clamp(28px,4vw,42px)">메시지만 넣으면 할 일과 마감일을 뽑아드려요</h1>
+  <p class="muted">메신저 내용을 붙여넣거나 캡처 이미지(PNG·JPG·JPEG)를 올려주세요.</p>
+  <div class="msg-grid" style="margin-top:18px">
+    <div class="box msg-in">
+      <div class="tabs"><span class="chip ${MSG.tab === 'text' ? 'on' : ''}" data-tab="text">텍스트 붙여넣기</span><span class="chip ${MSG.tab === 'img' ? 'on' : ''}" data-tab="img">캡처 이미지${imgs.length ? ` ${imgs.length}` : ''}</span></div>
+      ${MSG.tab === 'text' ? `<textarea class="input" id="mt" placeholder="교감선생님 메시지를 여기에 붙여넣으세요">${esc(MSG.text)}</textarea>
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="sample">예시 메시지</button><span class="grow"></span><button class="btn primary" id="an">분석하기</button></div>`
+      : imgs.length ? `
+        <div class="thumbs">
+          ${imgs.map((im, i) => `<div class="thumb-wrap">
+            <img class="thumb" src="${im.src}" alt="캡처 ${i + 1}">
+            <span class="thumb-n">${i + 1}</span>${im.raw == null ? '<span class="thumb-wait">읽는 중</span>' : ''}
+            <button class="thumb-x" data-imgdel="${im.id}" title="이 이미지 지우기" aria-label="이 이미지 지우기">✕</button>
+          </div>`).join('')}
+          ${imgs.length < MAX_IMGS ? `<label class="thumb-add" title="이미지 추가">＋<span>이미지 추가</span><input type="file" id="mi" multiple accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden></label>` : ''}
+        </div>
+        <div class="row" style="gap:8px;margin:8px 0 14px"><span class="muted" style="font-size:12px">메시지가 길면 여러 장으로 나눠 올려도 돼요. 번호 순서대로 이어 붙여 읽어요 · Ctrl+V로도 추가돼요</span><span class="grow"></span><button class="btn sm" id="imgClear">모두 지우기</button></div>
+        ${MSG.ocr ? `<div class="ocr-run"><div class="row" style="justify-content:space-between"><b>이미지에서 글자를 읽는 중…</b><span class="muted" id="ocrMsg">${MSG.ocr.idx}/${MSG.ocr.total}장 · ${esc(MSG.ocr.msg)} ${MSG.ocr.pct}%</span></div>
+          <div class="progress" style="margin-top:10px"><i id="ocrBar" style="width:${MSG.ocr.pct}%"></i></div>
+          <p class="muted" style="font-size:12px;margin:8px 0 0">처음 한 번은 한국어 글자 데이터(약 10MB)를 내려받느라 시간이 조금 걸려요</p></div>` : `
+        <div class="field"><label style="font-size:13px">이미지에서 읽은 글자 <span class="muted">(${imgs.length}장${conf != null ? ` · 인식 정확도 약 ${conf}%` : ''} · 틀린 글자는 고친 뒤 분석하세요)</span></label><textarea class="input" id="ocr" style="min-height:180px">${esc(MSG.text)}</textarea></div>
+        ${removed.length ? `<div class="noise">
+          <div class="row" style="gap:8px"><span>${MSG.noClean ? `메신저 잡음 ${removed.length}줄을 <b>정리하지 않은</b> 원문이에요` : `메신저 잡음 <b>${removed.length}줄</b>(시간·이름·버튼 글자 등)을 정리했어요`}</span><span class="grow"></span><button class="btn sm" id="toggleClean">${MSG.noClean ? '다시 정리하기' : '정리 전 원문 보기'}</button></div>
+          ${MSG.noClean ? '' : `<details><summary>정리한 줄 보기</summary><ul>${removed.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>`}
+        </div>` : ''}
+        <div class="row" style="margin-top:12px"><button class="btn sm" id="reocr">다시 읽기</button><span class="grow"></span><button class="btn primary" id="an">분석하기</button></div>`}` : `
+        <label class="drop" style="padding:26px"><b>캡처 이미지 선택</b><div class="muted" style="font-size:13px">PNG · JPG · JPEG · 여러 장 가능(최대 ${MAX_IMGS}장)</div><input type="file" id="mi" multiple accept=".png,.jpg,.jpeg,image/png,image/jpeg" hidden></label>
+        <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">캡처한 뒤 이 화면에서 <b>Ctrl+V</b>로 바로 붙여넣어도 돼요 · 이미지는 이 컴퓨터 안에서만 읽고 어디로도 보내지 않아요</p>`}
+    </div>
+    <div>
+      ${!r ? `<div class="box empty-state"><h3>분석 결과가 여기에 나와요</h3><p class="muted">① 내가 해야 할 업무 ② 마감 기한으로 <span class="nb">정리해 드려요</span></p></div>` : `
+      <h2 style="margin-bottom:12px">AI 분석 결과 ${r.length}건</h2>
+      ${!r.length ? '<div class="box" style="padding:16px;margin-bottom:12px">업무 요청 문장을 찾지 못했어요. 문장을 조금 더 넣거나 직접 추가해 주세요.</div>' : ''}
+      ${r.map((it, i) => `<div class="box res-row">
+        <button class="tool del res-x" data-rdel="${i}" title="이 할 일 빼기" aria-label="이 할 일 빼기">✕</button>
+        <span class="n">${i + 1}</span>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="field"><label style="font-size:12px;margin:0">① 할 일</label><input class="input" data-ri="${i}" data-f="title" value="${esc(it.title)}" style="padding:7px 10px;border-width:2px"></div>
+          <div class="row" style="gap:8px"><div class="field"><label style="font-size:12px;margin:0">② 마감일</label><input type="date" class="input" data-ri="${i}" data-f="date" value="${it.date}" style="padding:6px 10px;border-width:2px;width:auto"></div><div class="field"><label style="font-size:12px;margin:0">시간</label><input type="time" class="input" data-ri="${i}" data-f="time" value="${it.time || ''}" style="padding:6px 10px;border-width:2px;width:auto"></div>
+            <span class="conf ${it.conf}">${{ high: '확실', mid: '추정', low: '확인 필요' }[it.conf]}</span><span class="muted" style="font-size:12px">${it.why}</span></div>
+        </div></div>`).join('')}
+      <button class="addcard" id="radd" style="min-height:56px;width:100%;margin-bottom:12px;background:transparent">＋ 할 일 직접 추가</button>
+      ${r.length ? `
+      <div class="tomap">
+        <label><input type="checkbox" id="toMap" ${S.msgToMap ? 'checked' : ''}> <b>로드맵에도 카드로 추가</b></label>
+        <select class="input" id="mapDuty" ${S.msgToMap ? '' : 'disabled'}>${mapDutyKeys().map(k => `<option value="${k}" ${k === MSG.mapDuty ? 'selected' : ''}>${esc(DUTIES[k].name)} 지도</option>`).join('')}</select>
+        <p class="muted">켜면 마감일이 있는 달의 로드맵에 ‘메시지’ 카드로도 들어가요. 설정은 기억해 둬요.</p>
+      </div>
+      <button class="btn primary" id="reg" style="width:100%;padding:14px;font-size:16px">${window.cloudUser && window.cloudUser() ? '구글 캘린더에 자동 등록' : '마감 저장하기'}${S.msgToMap ? ' + 로드맵 추가' : ''}</button>
+      <p class="muted" style="font-size:13px;margin:8px 0 0;text-align:center">${window.cloudUser && window.cloudUser() ? '알림: 3일 전 · 1일 전 · 1시간 전' : '오른쪽 위 ‘Google로 로그인’을 하면 구글 캘린더에 자동으로 들어가요'}</p>` : ''}`}
+      ${MSG.registered.length ? `<div class="box gcal" style="margin-top:22px">
+        <div class="gcal-h"><span>저장한 마감</span><span style="font-size:12px">구글 캘린더</span></div>
+        ${MSG.registered.map(it => { const d = new Date(it.date + 'T00:00:00'); return `<div class="gcal-ev"><div class="d">${d.getDate()}<small>${d.getMonth() + 1}월</small></div>
+          <div class="grow"><b>[마감] ${esc(it.title)}</b><div class="bell-chips">${it.eventId ? '<span style="background:var(--green);color:#fff">구글 캘린더 등록됨</span><span>3일 전</span><span>1일 전</span><span>1시간 전</span>' : it.pending ? '<span>등록하는 중…</span>' : '<span>이 앱에만 저장</span>'}${it.map ? `<span style="background:var(--mint-2);color:var(--sb)">${esc(it.map)} 지도에도 추가</span>` : ''}</div></div>
+          ${it.eventId ? '' : `<a class="btn sm" href="${gcalUrl(it)}" target="_blank" rel="noopener">캘린더에 직접 추가 ↗</a>`}</div>`; }).join('')}
+      </div>` : ''}
+    </div>
+  </div>`;
+  $$('[data-tab]').forEach(b => b.onclick = () => { MSG.tab = b.dataset.tab; render(); });
+  $('#sample')?.addEventListener('click', () => { MSG.text = SAMPLE_MSG; render(); });
+  $('#mt')?.addEventListener('input', e => MSG.text = e.target.value);
+  $('#mi')?.addEventListener('change', e => addMsgImages(e.target.files));
+  $('#reocr')?.addEventListener('click', () => { MSG.imgs.forEach(i => i.raw = null); MSG.result = null; runOcrQueue(); });
+  $('#toggleClean')?.addEventListener('click', () => { MSG.noClean = !MSG.noClean; combineMsg(); MSG.result = null; render(); });
+  // 이미지 지우기 · 모두 지우기 (알림의 ‘되돌리기’로 되살림)
+  const dropImgs = (ids, label) => {
+    const prev = { imgs: [...MSG.imgs], text: MSG.text, result: MSG.result, edited: MSG.edited };
+    const wasEdited = MSG.edited;
+    MSG.imgs = MSG.imgs.filter(i => !ids.includes(i.id)); MSG.result = null;
+    if (!MSG.imgs.length) { MSG.ocrRun = (MSG.ocrRun || 0) + 1; MSG.ocr = null; }
+    if (!MSG.ocr) combineMsg();
+    render();
+    toast(wasEdited ? `${label} · 직접 고친 글자는 이미지 기준으로 다시 맞췄어요` : label, () => {
+      MSG.imgs = prev.imgs; MSG.text = prev.text; MSG.result = prev.result; MSG.edited = prev.edited; render();
+      if (MSG.imgs.some(i => i.raw == null)) runOcrQueue();
+    });
+  };
+  $$('[data-imgdel]').forEach(b => b.onclick = () => dropImgs([b.dataset.imgdel], '이미지를 지웠어요'));
+  $('#imgClear')?.addEventListener('click', () => dropImgs(MSG.imgs.map(i => i.id), `이미지 ${MSG.imgs.length}장을 모두 지웠어요`));
+  $$('[data-rdel]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.rdel, it = MSG.result[i];
+    MSG.result.splice(i, 1); render();
+    toast('할 일을 뺐어요', () => { MSG.result.splice(i, 0, it); render(); });
+  });
+  $('#radd')?.addEventListener('click', () => {
+    MSG.result.push({ title: '', date: ymd(addDays(7)), conf: 'low', why: '직접 추가 · 마감일을 정해주세요' }); render();
+    $(`[data-ri="${MSG.result.length - 1}"][data-f="title"]`)?.focus();
+  });
+  $('#ocr')?.addEventListener('input', e => { MSG.text = e.target.value; MSG.edited = true; });
+  $('#an')?.addEventListener('click', () => {
+    const src = (MSG.tab === 'text' ? $('#mt') : $('#ocr')).value;
+    if (!src.trim()) return toast('메시지를 먼저 넣어주세요');
+    MSG.text = src; MSG.result = parseMessage(src); render(); toast(`할 일 ${MSG.result.length}건을 찾았어요`);
+  });
+  $$('[data-ri]').forEach(inp => inp.onchange = () => MSG.result[+inp.dataset.ri][inp.dataset.f] = inp.value);
+  $('#toMap')?.addEventListener('change', e => { S.msgToMap = e.target.checked; save(); render(); });
+  $('#mapDuty')?.addEventListener('change', e => { MSG.mapDuty = e.target.value; });
+  $('#reg')?.addEventListener('click', () => {
+    if (MSG.result.some(it => !it.title.trim())) return toast('할 일이 비어 있는 줄이 있어요. 채우거나 ✕로 빼주세요');
+    const items = MSG.result.map(it => ({ ...it }));
+    // 로그인했으면 실제 구글 캘린더에 등록 (권한 창이 필요하면 이 클릭 안에서 바로 열려야 해서 가장 먼저 부름)
+    const cal = window.cloudUser && window.cloudUser() ? window.cloudAddEvents(items) : null;
+    const k = S.msgToMap ? MSG.mapDuty : null;
+    snapshot(k ? '마감 저장 + 로드맵 추가' : '마감 저장');
+    const ids = items.map(() => 'd' + Math.random().toString(36).slice(2, 8));
+    items.forEach((it, i) => {
+      S.deadlines.push({ id: ids[i], title: it.title, date: it.date, time: it.time || '', src: '업무 메시지' });
+      if (k) {
+        const d = new Date(it.date + 'T00:00:00');
+        mineOf(k).push({ id: 'm' + Math.random().toString(36).slice(2, 8), m: d.getMonth() + 1, week: `${Math.min(4, Math.ceil(d.getDate() / 7))}주`,
+          title: it.title, summary: `업무 메시지에서 추가 · 마감 ${fmtD(it.date)}`, custom: true, fromMsg: true, tips: [], verified: 0 });
+      }
+      it.map = k ? DUTIES[k].name : ''; it.pending = !!cal;
+      MSG.registered.push(it);
+    });
+    if (k && !S.tags.some(t => dutyOfWord(t) === k)) S.tags.push(DUTIES[k].aliases[0]);
+    const n = items.length;
+    MSG.result = null; save(); render();
+    if (!cal) return toast(`마감 ${n}건을 저장했어요. Google로 로그인하면 구글 캘린더에도 자동으로 들어가요`, true);
+    toast('구글 캘린더에 등록하는 중…');
+    cal.then(r => {
+      items.forEach((it, i) => { it.pending = false; const d = S.deadlines.find(x => x.id === ids[i]); if (d && it.eventId) d.eventId = it.eventId; });
+      save(); if (S.view === 'message' || S.view === 'deadlines') render();
+      if (r.ok) toast(`구글 캘린더에 ${r.ok}건 등록했어요 · 알림 3일 전, 1일 전, 당일 오전 8시${r.fail ? ` (${r.fail}건 실패)` : ''}`);
+      else toast(r.auth ? '구글 캘린더에 등록하지 못했어요. 마감은 이 앱에 저장돼 있어요' : '캘린더 권한을 받지 못해 이 앱에만 저장했어요');
+    });
+  });
+}
+
+/* ================= 5. 내 마감 ================= */
+let DL_EDIT = null;
+function viewDeadlines() {
+  const list = [...S.deadlines].sort((a, b) => a.date.localeCompare(b.date));
+  $('#app').innerHTML = `
+  <span class="sticker">내 마감</span>
+  <h1 style="margin:12px 0 6px;font-size:clamp(28px,4vw,42px)">놓치면 안 되는 마감 ${list.length}건</h1>
+  <p class="muted" style="margin:0 0 18px;font-size:13px">✎로 고치고 ✕로 지워요 · Ctrl+Z 되돌리기</p>
+  ${!list.length ? `<div class="box empty-state"><h3>등록된 마감이 없어요</h3><button class="btn primary" data-go="message">메시지로 마감 등록하기</button></div>` : ''}
+  ${list.map(d => {
+    const n = dday(d.date), cls = n < 0 ? 'past' : n <= 3 ? 'hot' : '';
+    if (DL_EDIT === d.id) return `
+    <form class="box dl dl-edit" data-dlform="${d.id}">
+      <div class="dday ${cls}">${n < 0 ? '지남' : n === 0 ? 'D-DAY' : 'D-' + n}</div>
+      <div class="row" style="gap:8px"><input class="input grow" name="title" value="${esc(d.title)}" style="min-width:200px"><input type="date" class="input" name="date" value="${d.date}" style="width:auto"></div>
+      <div class="row" style="gap:6px"><button type="button" class="btn sm" data-dlcancel>취소</button><button class="btn sm primary">저장</button></div>
+    </form>`;
+    return `
+    <div class="box dl">
+      <div class="dday ${cls}">${n < 0 ? '지남' : n === 0 ? 'D-DAY' : 'D-' + n}</div>
+      <div><b style="font-size:17px">${esc(d.title)}</b><div class="muted" style="font-size:13px">${fmtD(d.date)} · 출처: ${esc(d.src)} ${n >= 0 && n <= 3 ? '· <b style="color:var(--red)">알림 발송 중</b>' : ''}</div></div>
+      <div class="row" style="gap:4px">${d.eventId ? '<span class="tag" style="background:var(--mint-2);color:var(--sb)">구글 캘린더 등록됨</span>' : `<a class="btn sm" href="${gcalUrl(d)}" target="_blank" rel="noopener">캘린더에 추가 ↗</a>`}
+        <button class="tool" data-dledit="${d.id}" title="고치기" aria-label="고치기">✎</button>
+        <button class="tool del" data-dldel="${d.id}" title="지우기" aria-label="지우기">✕</button>
+        <button class="btn sm primary" data-fin="${d.id}">✓ 완료</button></div>
+    </div>`; }).join('')}
+  <p class="muted" style="font-size:13px;margin-top:20px">알림 규칙: 마감 D-3부터 상단 배너 + 캘린더 알림(3일 전 · 1일 전 · 당일)</p>`;
+  const find = id => S.deadlines.find(d => d.id === id);
+  $$('[data-fin]').forEach(b => b.onclick = () => { const d = find(b.dataset.fin); snapshot(`‘${d.title}’ 완료`); S.deadlines = S.deadlines.filter(x => x !== d); save(); render(); toast('마감 업무를 완료했어요', true); });
+  $$('[data-dldel]').forEach(b => b.onclick = () => { const d = find(b.dataset.dldel); snapshot(`‘${d.title}’ 삭제`); S.deadlines = S.deadlines.filter(x => x !== d); save(); render(); toast('마감을 지웠어요', true); });
+  $$('[data-dledit]').forEach(b => b.onclick = () => { DL_EDIT = b.dataset.dledit; render(); $('[data-dlform] input')?.focus(); });
+  $$('[data-dlform]').forEach(f => {
+    f.onsubmit = e => {
+      e.preventDefault();
+      const d = find(f.dataset.dlform), title = $('[name=title]', f).value.trim(), date = $('[name=date]', f).value;
+      if (!title || !date) return toast('할 일과 날짜를 모두 채워주세요');
+      snapshot(`‘${d.title}’ 수정`); Object.assign(d, { title, date }); DL_EDIT = null; save(); render(); toast('마감을 고쳤어요', true);
+    };
+    $('[data-dlcancel]', f).onclick = () => { DL_EDIT = null; render(); };
+    f.onkeydown = e => { if (e.key === 'Escape') { DL_EDIT = null; render(); } };
+  });
+}
+
+/* ---------------- 렌더 · 시작 ---------------- */
+// 가운뎃점 바로 뒤에서 줄이 바뀌지 않게 (편성·운영 → 한 덩어리)
+function keepDots(root) {
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) if (/[^\s\u2060]·[^\s\u2060]/.test(n.textContent)) n.textContent = n.textContent.replace(/([^\s\u2060])·(?=[^\s\u2060])/g, '$1\u2060·\u2060');
+  // 짧은 괄호 안(12자 이하)은 한 덩어리로: (희망교 대상)
+  const tw2 = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let m;
+  while ((m = tw2.nextNode())) if (/\([^()]{1,12}\)/.test(m.textContent)) m.textContent = m.textContent.replace(/\([^()]{1,12}\)/g, s => s.replace(/ /g, '\u00a0'));
+}
+function render() {
+  if (!S.profile) S.view = 'onboard';
+  renderChrome();
+  ({ onboard: viewOnboard, home: viewHome, roadmap: viewRoadmap, upload: viewUpload, message: viewMessage, deadlines: viewDeadlines }[S.view] || viewHome)();
+  keepDots(document.getElementById('app')); keepDots(document.getElementById('alertbar'));
+}
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && S.profile) { e.preventDefault(); closeModal(); go(g.dataset.go); } });
+$('#profileChip').onclick = () => { S.view = 'onboard'; render(); };
+render();
+
+</script>
+<script>
+/* =========================================================
+   에듀-루트 — Firebase 연결 (로그인 · 클라우드 저장 · 공유 · 구글 캘린더)
+   compat SDK(일반 script)로 불러와 app.js·flows.js와 같은 전역에서 동작
+   ========================================================= */
+(() => {
+  if (!window.firebase) { console.warn('Firebase SDK를 불러오지 못했어요. 로그인 없이 이 브라우저에만 저장합니다.'); return; }
+
+  // 웹 앱 설정값: 브라우저에 공개되는 값이라 비밀이 아님 (접근 제어는 Firestore 보안 규칙이 담당)
+  firebase.initializeApp({
+    apiKey: 'AIzaSyDjoQKWIN78pfRrzyhNWO3uDuP8_o06HIM',
+    authDomain: 'edu-route-79a16.firebaseapp.com',
+    projectId: 'edu-route-79a16',
+    storageBucket: 'edu-route-79a16.firebasestorage.app',
+    messagingSenderId: '1061957055954',
+    appId: '1:1061957055954:web:4e5bc2e4c6fac26ab0840b'
+  });
+  const auth = firebase.auth(), db = firebase.firestore();
+  const CAL_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+  const provider = () => { const p = new firebase.auth.GoogleAuthProvider(); p.addScope(CAL_SCOPE); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+
+  // 클라우드에 남길 상태 (화면 위치 같은 일시적 값은 빼고)
+  const KEEP = ['profile', 'consent', 'tags', 'checks', 'fb', 'mine', 'uploads', 'deadlines', 'startFeb', 'msgToMap'];
+  const pick = () => Object.fromEntries(KEEP.filter(k => S[k] !== undefined).map(k => [k, S[k]]));
+  // 구글 캘린더 권한 토큰: 로그인 때 받으며 1시간 유효, 새로고침하면 사라져 다시 받음
+  let calToken = null, calTokenAt = 0;
+  let user = null, loading = false, timer = null;
+
+  /* ---------- 헤더의 로그인 버튼 ---------- */
+  function paintAuth() {
+    const el = document.getElementById('authBtn'); if (!el) return;
+    if (user) { el.textContent = `${user.displayName || '내 계정'} · 로그아웃`; el.title = user.email || ''; el.classList.add('is-in'); }
+    else { el.textContent = 'Google로 로그인'; el.title = '로그인하면 어느 기기에서든 이어서 쓰고, 마감을 구글 캘린더에 자동으로 넣어요'; el.classList.remove('is-in'); }
+  }
+  async function signIn() {
+    try {
+      const r = await auth.signInWithPopup(provider());
+      if (r.credential && r.credential.accessToken) { calToken = r.credential.accessToken; calTokenAt = Date.now(); }
+    } catch (e) { reportAuthError(e); }
+  }
+  function reportAuthError(e) {
+    console.error(e);
+    const msg = {
+      'auth/popup-closed-by-user': '로그인 창을 닫았어요',
+      'auth/popup-blocked': '브라우저가 로그인 창을 막았어요. 팝업을 허용해 주세요',
+      'auth/unauthorized-domain': '이 주소는 로그인이 허용되지 않았어요 (Firebase 콘솔 › Authentication › 승인된 도메인)',
+      'auth/operation-not-allowed': 'Firebase 콘솔에서 Google 로그인을 켜 주세요',
+      'auth/configuration-not-found': 'Firebase 콘솔에서 Authentication을 시작해 주세요'
+    }[e.code] || `로그인하지 못했어요 (${e.code || e.message})`;
+    toast(msg);
+  }
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#authBtn')) return;
+    e.preventDefault();
+    if (user) auth.signOut().then(() => { calToken = null; toast('로그아웃했어요. 이 브라우저에 저장된 내용은 그대로예요'); });
+    else signIn();
+  });
+
+  /* ---------- 로그인 상태가 바뀌면: 클라우드 내용 불러오기 / 처음이면 올리기 ---------- */
+  auth.onAuthStateChanged(async u => {
+    user = u; paintAuth();
+    if (!u) return;
+    loading = true;
+    try {
+      const ref = db.collection('users').doc(u.uid), snap = await ref.get();
+      if (snap.exists && snap.data().state) {
+        Object.assign(S, snap.data().state);
+        try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+        toast(`${u.displayName || ''}님의 저장된 로드맵을 불러왔어요`);
+      } else {
+        await ref.set({ state: pick(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        toast('이 브라우저의 내용을 내 계정에 저장했어요. 이제 어느 기기에서든 이어서 쓸 수 있어요');
+      }
+    } catch (e) { cloudError(e); }
+    loading = false;
+    if (S.profile && S.view === 'onboard') S.view = 'home';
+    render();
+  });
+  function cloudError(e) {
+    console.error(e);
+    if (e.code === 'permission-denied') toast('클라우드에 저장할 권한이 없어요 (Firestore 보안 규칙을 확인해 주세요)');
+    else if (/not.*(exist|found)|has not been used|disabled/i.test(e.message || '')) toast('Firestore 데이터베이스가 아직 준비되지 않았어요');
+    else toast('클라우드에 연결하지 못했어요. 이 브라우저에는 저장돼 있어요');
+  }
+
+  /* ---------- 저장: save() 때마다 0.8초 모아서 한 번 ---------- */
+  window.cloudSave = () => {
+    if (!user || loading) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      db.collection('users').doc(user.uid).set({ state: pick(), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }).catch(cloudError);
+    }, 800);
+  };
+
+  /* ---------- 공유: 선배 팁 · 공개 공문 업무 카드 ---------- */
+  const yearLabel = () => `${new Date().getFullYear()} · ${(S.profile && S.profile.level || '').replace('학교', '')} 담당자`;
+  window.cloudShareTip = tip => {
+    if (!user) return;
+    db.collection('tips').add({ ...tip, who: yearLabel(), uid: user.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() })
+      .then(() => toast('팁을 다음 담당자들과 공유했어요')).catch(cloudError);
+  };
+  // 공개 공문으로 만든 카드만 받음 (flows.js에서 걸러서 넘김)
+  window.cloudShareCards = (dutyName, cards) => {
+    if (!user || !cards.length) return Promise.resolve(0);
+    const batch = db.batch();
+    cards.forEach(c => batch.set(db.collection('cards').doc(), {
+      duty: dutyName, title: c.title, m: c.m, week: c.week, summary: c.summary, docNo: c.docNo, date: c.date, evidence: c.evidence,
+      level: (S.profile && S.profile.level) || '', sido: (S.profile && S.profile.sido) || '', uid: user.uid,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }));
+    return batch.commit().then(() => cards.length).catch(e => { cloudError(e); return 0; });
+  };
+  // 로드맵을 그릴 때 그 업무의 공유 카드·팁을 불러옴 (업무마다 1분에 한 번)
+  const fetchedAt = {};
+  window.cloudLoadShared = dutyNames => {
+    if (!user) return;
+    const need = dutyNames.filter(n => !fetchedAt[n] || Date.now() - fetchedAt[n] > 60000).slice(0, 10);
+    if (!need.length) return;
+    need.forEach(n => fetchedAt[n] = Date.now());
+    Promise.all([
+      db.collection('cards').where('duty', 'in', need).limit(200).get(),
+      db.collection('tips').where('duty', 'in', need).limit(300).get()
+    ]).then(([cs, ts]) => {
+      let changed = false;
+      need.forEach(n => { SHARED.cards[n] = []; });
+      cs.forEach(d => {
+        const c = d.data(); if (c.uid === user.uid) return;   // 내 카드는 이미 내 로드맵에 있음
+        SHARED.cards[c.duty].push({ id: 's_' + d.id, m: c.m, week: c.week, title: c.title, summary: c.summary, org: 'upload', docNo: c.docNo, date: c.date, verified: 1, evidence: c.evidence, tips: [], shared: true });
+        changed = true;
+      });
+      const tips = {};
+      ts.forEach(d => { const t = d.data(); if (t.uid === user.uid) return; (tips[t.taskId] = tips[t.taskId] || []).push({ who: t.who, type: t.type, text: t.text, month: t.month || null }); changed = true; });
+      Object.assign(SHARED.tips, tips);
+      if (changed && S.view === 'roadmap') render();
+    }).catch(cloudError);
+  };
+
+  /* ---------- 구글 캘린더 자동 등록 ---------- */
+  // 클릭 이벤트 안에서 바로 불러야 함 (토큰이 없으면 로그인 창이 열려야 해서)
+  async function calendarToken() {
+    if (calToken && Date.now() - calTokenAt < 50 * 60 * 1000) return calToken;
+    const r = user ? await user.reauthenticateWithPopup(provider()) : await auth.signInWithPopup(provider());
+    if (!r.credential || !r.credential.accessToken) throw new Error('no-token');
+    calToken = r.credential.accessToken; calTokenAt = Date.now();
+    return calToken;
+  }
+  // 마감 일정(시간이 없으면 오전 9시, 30분짜리), 알림: 3일 전 · 1일 전 · 1시간 전
+  const endOf = it => { const [h, m] = (it.time || '09:00').split(':').map(Number); const t = h * 60 + m + 30; const hh = Math.min(23, Math.floor(t / 60)), mm = t >= 24 * 60 ? 59 : t % 60; return `${it.date}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00`; };
+  window.cloudAddEvents = async items => {
+    let token;
+    try { token = await calendarToken(); } catch (e) { if (e.code) reportAuthError(e); return { ok: 0, fail: items.length, auth: false }; }
+    let ok = 0, fail = 0;
+    for (const it of items) {
+      try {
+        const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+          method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            summary: `[마감] ${it.title}`,
+            description: '에듀-루트에서 등록한 업무 마감입니다.',
+            start: { dateTime: `${it.date}T${it.time || '09:00'}:00`, timeZone: 'Asia/Seoul' },
+            end: { dateTime: endOf(it), timeZone: 'Asia/Seoul' },
+            reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 4320 }, { method: 'popup', minutes: 1440 }, { method: 'popup', minutes: 60 }] }
+          })
+        });
+        if (res.status === 401) { calToken = null; throw new Error('401'); }
+        if (!res.ok) throw new Error(String(res.status));
+        it.eventId = (await res.json()).id; ok++;
+      } catch (e) {
+        console.error('calendar', e); fail++;
+        if (e.message === '403') toast('Google Cloud 콘솔에서 Calendar API를 켜고, 테스트 사용자에 이 계정을 넣어 주세요');
+      }
+    }
+    return { ok, fail, auth: true };
+  };
+  window.cloudUser = () => user;
+})();
+
+</script>
+</body>
+</html>
