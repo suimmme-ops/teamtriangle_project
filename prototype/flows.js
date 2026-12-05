@@ -836,6 +836,9 @@ function viewMessage() {
         const best = rule.filter(r => r.conf !== 'low').map(r => [r, sim(it.title, r.title)]).sort((a, b) => b[1] - a[1])[0];
         if (best && best[1] >= 0.3) Object.assign(it, { date: best[0].date, time: it.time || best[0].time, conf: best[0].conf, why: `AI + 규칙 · ${best[0].why}` });
       });
+      // 날짜가 분명히 적힌 할 일을 AI가 빠뜨렸으면 규칙 결과에서 덧붙임
+      rule.filter(r => r.conf === 'high' && !items.some(it => sim(it.title, r.title) >= 0.3))
+        .forEach(r => items.push({ ...r, why: `규칙으로 추가 · ${r.why}` }));
     }
     MSG.via = items ? 'ai' : 'rule';
     MSG.result = items || rule;
