@@ -2,7 +2,8 @@
 // 브라우저는 개인정보를 가린 글자만 보내고, 이 함수가 숨겨 둔 키(GEMINI_API_KEY)로 Gemini를 불러 결과만 돌려줘요.
 // POST /api/analyze  { mode: 'message' | 'classify' | 'docs' | 'ask', ... }
 
-const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'].filter(Boolean))];
+// 빠른 모델부터 (2026년 12월 기준: flash-lite-latest가 3~5초, flash-latest는 생각 단계 때문에 20초 이상, 2.5 계열은 종료됨)
+const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean))];
 const MAX_CHARS = 60000;
 const ALLOWED = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$|\.vercel\.app$|\.netlify\.app$/;
 

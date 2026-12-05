@@ -519,10 +519,10 @@ async function analyzeDocs() {
   UP.anaErr = aiErr ? aiErrText(aiErr) : '';
   docs.forEach(d => d.cards.forEach((c, ci) => { if (c.ev) d.html = markEv(d.html, c.ev, ci); }));
 }
-// 근거 문장을 원문에서 찾아 형광펜 표시 (그대로 없으면 앞 25자로 찾음)
+// 근거 문장을 원문에서 찾아 형광펜 표시 (AI가 한두 글자 바꿔 옮길 때가 있어 앞부분을 점점 짧게 해서 찾음)
 function markEv(html, ev, ci) {
   const e = esc(ev.trim()); if (!e) return html;
-  for (const key of [e, e.slice(0, 25)]) {
+  for (const key of [e, e.slice(0, 40), e.slice(0, 25), e.slice(0, 15)]) {
     const at = key.length >= 8 ? html.indexOf(key) : -1;
     if (at >= 0 && !/<[^>]*$/.test(html.slice(0, at))) return html.slice(0, at) + `<mark class="ev" data-ev="${ci}">${key}</mark>` + html.slice(at + key.length);
   }
