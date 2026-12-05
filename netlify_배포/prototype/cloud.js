@@ -51,14 +51,42 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('#authBtn')) return;
     e.preventDefault();
+    if (document.getElementById('loginTip')) closeTip();
     if (user) auth.signOut().then(() => { calToken = null; toast('로그아웃했어요. 이 브라우저에 저장된 내용은 그대로예요'); });
     else signIn();
   });
 
   /* ---------- 로그인 상태가 바뀌면: 클라우드 내용 불러오기 / 처음이면 올리기 ---------- */
+  /* ---------- 접속하면 로그인 버튼 아래에 말풍선: 로그인하면 되는 것 (✕로 닫으면 이번 접속 동안 안 보임) ---------- */
+  const TIP_KEY = 'eduroute.loginTip';
+  function placeTip() {
+    const tip = document.getElementById('loginTip'), btn = document.getElementById('authBtn'); if (!tip || !btn) return;
+    const r = btn.getBoundingClientRect(), w = tip.offsetWidth;
+    const left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 12));
+    tip.style.top = `${r.bottom + window.scrollY + 12}px`; tip.style.left = `${left}px`;
+    tip.style.setProperty('--arrow', `${r.left + r.width / 2 - left}px`);
+  }
+  function closeTip() { document.getElementById('loginTip')?.remove(); try { sessionStorage.setItem(TIP_KEY, '1'); } catch {} }
+  function showTip() {
+    try { if (sessionStorage.getItem(TIP_KEY)) return; } catch {}
+    if (document.getElementById('loginTip')) return;
+    const tip = document.createElement('div');
+    tip.id = 'loginTip'; tip.className = 'login-tip'; tip.setAttribute('role', 'dialog'); tip.setAttribute('aria-label', '로그인 안내');
+    tip.innerHTML = `<button class="login-tip-x" type="button" aria-label="닫기">✕</button>
+      <b>로그인은 선택이에요</b>
+      <p>로그인하지 않아도 모든 분석 기능을 쓸 수 있어요. 로그인하면 이런 게 더 돼요.</p>
+      <ul><li><b>구글 캘린더 자동 등록</b> · 마감일과 알림이 휴대폰으로</li><li><b>어느 기기에서든 이어 쓰기</b> · 학교 PC와 집 PC가 같은 지도</li><li><b>다른 선생님의 지도·팁 보기</b> · 먼저 해 본 선생님이 공유한 카드</li></ul>`;
+    document.body.appendChild(tip);
+    tip.querySelector('.login-tip-x').onclick = closeTip;
+    placeTip();
+  }
+  window.addEventListener('resize', placeTip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('loginTip') && closeTip(); });
+
   auth.onAuthStateChanged(async u => {
     user = u; paintAuth();
-    if (!u) return;
+    if (!u) { showTip(); return; }
+    document.getElementById('loginTip')?.remove();
     loading = true;
     try {
       const ref = db.collection('users').doc(u.uid), snap = await ref.get();

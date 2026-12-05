@@ -29,6 +29,8 @@ function otherDuty(t) {
   if (mineKeys.some(hit)) return null;
   return Object.keys(DUTIES).find(kk => !mineKeys.includes(kk) && hit(kk)) || null;
 }
+// 제목 앞의 문서 구분 말머리 (업무관리시스템 목록을 복사하면 붙어 옴)
+const DOC_KIND_RE = /^\s*(?:\[?(?:수신|발신|내부|생산|접수)(?:문서)?\]?|접수|생산)\s+/;
 // 문서등록대장 붙여넣기 → [{no, title}] (탭으로 나뉜 표 복사 / 한 줄에 제목만 둘 다 처리)
 function parseRegister(text) {
   const seen = new Set(), out = [];
@@ -46,7 +48,7 @@ function parseRegister(text) {
       const m = line.match(/^(\d{2,7})\s+(.+)$/); [no, title] = m ? [m[1], m[2]] : ['', line];
       title = title.replace(/(\s+[가-힣]{2,4}){1,2}\s+\d{4}[.\-]\d{1,2}[.\-]\d{1,2}.*$/, '');
     }
-    title = title.replace(/^(게시|접수|생산)\s+/, '').trim();
+    title = title.replace(/^게시\s+/, '').replace(DOC_KIND_RE, '').trim();
     if (title.length < 6 || /^(제목|번호|상태|문서번호)/.test(title) || /아이콘|설명$/.test(title) || seen.has(title)) return;
     seen.add(title);
     out.push({ no, title, date: dm ? `${dm[1]}.${dm[2].padStart(2, '0')}.${dm[3].padStart(2, '0')}.` : '', m: dm ? +dm[2] : null, d: dm ? +dm[3] : null });
@@ -63,7 +65,7 @@ const normT = s => s.replace(/\[게시\]/g, '').replace(/[\s()\[\]·.,\-_]/g, ''
 const matchShort = title => (UP.short || []).find(s => { const a = normT(s.title), b = normT(title); return a && b && (a.includes(b) || b.includes(a)); });
 // 공문 제목 기반 규칙 분류 (먼저 바로 보여 주고, AI가 연결돼 있으면 aiClassify가 한 번 더 판단)
 function classify(name) {
-  const t = name.replace(/\.[^.]+$/, '');
+  const t = name.replace(/\.(hwpx?|pdf|odt|docx?|txt|jpe?g|png|zip)$/i, '').replace(DOC_KIND_RE, '');
   const mine = (S.profile.school || '').replace(/\s/g, '');
   const sch = (t.match(/\(([^()]{1,15}?(?:초|중|고|학교))\)/) || [])[1];
   const isMine = sch && mine && (mine.includes(sch.replace(/(학교)$/, '')) || sch.includes(mine.replace(/(등학교|학교)$/, '')));
@@ -75,6 +77,8 @@ function classify(name) {
   if (/(연수|홍보|리플릿|카드뉴스|소식지|배부|알림)/.test(t) && !/(제출|보고|회신|조사)/.test(t)) return ['out', '개인 신청 연수·홍보 등 참고용'];
   if (/(희망교|희망자|해당교|희망 학교|공모)/.test(t)) return ['check', '희망·해당 학교만 처리 · 우리 학교 해당 여부 확인'];
   if (act) return ['in', '제출·보고 등 처리 요청 있음'];
+  // 이 업무 담당자가 참석 신청을 챙겨야 하는 설명회·공유회 등 (다른 업무 공문은 위에서 이미 걸러짐)
+  if (/(설명회|공유회|성과\s*발표회|협의회|워크숍|박람회|포럼)/.test(t) || /신청\s*(안내|요청)?$/.test(t)) return ['in', '관련 행사 신청 안내 · 참석 신청 챙기기'];
   // 우리 학교가 직접 기안한 계획·실시·결과 문서 = 작년에 실제로 한 일의 기록
   if (/(계획|실시|운영|협의회|위원회|결과|선정|추진|평가회|공개|편성|정산|변경|경정|집행)/.test(t)) return ['in', '업무 기록(계획·실시·결과)'];
   return ['check', '처리 요청이 있는지 확인 필요'];
@@ -673,13 +677,20 @@ function parseMessage(text) {
   };
   const verbs = /(제출|작성|입력|회신|보고|해\s*주|바랍니다|부탁드려요|부탁드립니다|부탁해요|올려|올리|업로드|게시|공개|탑재|준비|확인|검토|취합|마감|발송|신청)/;
   const out = [];
+  // 바로 위의 날짜 없는 줄(예: "1. 두 편으로 나누어 공개")을 기억해 두었다가,
+  // 아래 줄이 날짜뿐이면("1) 11.30. 월") 그 줄을 할 일 이름으로 씀
+  let ctx = null;
   text.split(/\n+/).map(s => s.trim()).filter(Boolean).forEach(raw => {
     if (/^(감사|수고)/.test(raw) || raw.length < 4) return;
     let line = raw.replace(/^@\S+\s*/, '')                      // @이름 멘션
       .replace(/^[\[(（【].*?[\])）】]\s*/, '')                  // [교무부] 같은 머리표
       .replace(/^\d+\s*[).]\s*(?!\d)/, '')                       // 1. 2) 목록 번호
-      .replace(/^[-•·▶▷■□○●]\s*/, '');
+      .replace(/^[-•·▶▷■□○●]\s*/, '').trim();
     const fd = findDate(line);
+    if (!fd) {
+      const head = line.replace(/[:：]\s*$/, '').trim();
+      ctx = head.length >= 4 && !/(고생|감사|수고|축하)/.test(head) ? { title: head, used: 0 } : ctx;
+    }
     if (!fd && !verbs.test(line)) return;
     if (!fd && raw.length < 8) return;
     if (/수정합니다|변경합니다|안내합니다|알려드립니다|공유합니다|부탁\s*하나|^\S+님,/.test(line) && !fd) return;   // 머리말
@@ -697,15 +708,21 @@ function parseMessage(text) {
       .replace(/(오전|오후|아침|저녁|밤|낮)?\s*\d{1,2}\s*시(\s*\d{1,2}\s*분|\s*반)?|(?<!\d)\d{1,2}:\d{2}|저녁|오전|오후/g, '')
       .replace(/\s*(까지|전까지|에)\s*/g, ' ')
       .replace(/\s*(해\s*주세요|해\s*주시기 바랍니다|바랍니다|부탁드려요|부탁드립니다|부탁해요|주세요)[.!]?\s*$/, '')
-      .replace(/[.!,\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
+      .replace(/(^|\s)[월화수목금토일](요일)?(?=\s|$)/g, ' ')     // 날짜 뒤에 붙은 요일 한 글자: "11.30. 월"
+      .replace(/[.!,\s]+$/, '').replace(/^[.!,\s]+/, '').replace(/\s{2,}/g, ' ').trim();
     if (!title && note) title = note.replace(/\s*(부탁해요|부탁드려요|부탁드립니다|해\s*주세요)[.!]?$/, '');
-    if (!title) return;
+    let fromCtx = false;
+    if (fd && title.replace(/[^가-힣A-Za-z]/g, '').length < 2 && ctx) {
+      ctx.used++; fromCtx = true;
+      title = `${ctx.title} (${ctx.used}차)`;
+    }
+    if (!title || title.replace(/[^가-힣A-Za-z]/g, '').length < 2) return;
     if (title.length > 42) title = title.slice(0, 41) + '…';
     const why = fd ? (fd[1] === 'high' ? '날짜가 명시됨' : '요일 표현을 날짜로 환산') : '마감일 언급이 없어 1주 뒤로 추정';
     out.push({ title, date: fd ? ymd(fd[0]) : ymd(addDays(7)), time, conf: fd ? fd[1] : 'low',
-      why: why + (time ? ` · ${time}` : '') + (note ? ` · 메모: ${note.slice(0, 30)}` : '') });
-  });
-  return out;
+      why: why + (fromCtx ? ' · 위 줄 내용으로 이름 붙임' : '') + (time ? ` · ${time}` : '') + (note ? ` · 메모: ${note.slice(0, 30)}` : '') });  });
+  // 날짜 줄에 이름을 빌려 준 머리 줄은 따로 할 일로 두지 않음 (날짜 없는 중복)
+  return out.filter((it, i) => !(it.conf === 'low' && out.some((o, j) => j !== i && o.title.startsWith(it.title + ' ('))));
 }
 function gcalUrl(it) {
   const n = new Date(it.date + 'T00:00:00'); n.setDate(n.getDate() + 1);
@@ -837,7 +854,8 @@ function viewMessage() {
         if (best && best[1] >= 0.3) Object.assign(it, { date: best[0].date, time: it.time || best[0].time, conf: best[0].conf, why: `AI + 규칙 · ${best[0].why}` });
       });
       // 날짜가 분명히 적힌 할 일을 AI가 빠뜨렸으면 규칙 결과에서 덧붙임
-      rule.filter(r => r.conf === 'high' && !items.some(it => sim(it.title, r.title) >= 0.3))
+      // (AI가 같은 날짜로 이미 뽑았으면 이름이 달라도 같은 할 일로 봄: "릴스 1편 공개" ↔ "두 편으로 나누어 공개 (1차)")
+      rule.filter(r => r.conf === 'high' && !items.some(it => it.date === r.date || sim(it.title, r.title) >= 0.3))
         .forEach(r => items.push({ ...r, why: `규칙으로 추가 · ${r.why}` }));
     }
     MSG.via = items ? 'ai' : 'rule';

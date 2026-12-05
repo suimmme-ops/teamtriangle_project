@@ -488,7 +488,13 @@ body, body * { word-break: keep-all; overflow-wrap: break-word; }
 .doc-group{margin-bottom:10px}
 .rd-st{font-size:13px;white-space:nowrap}
 .ai-answer{margin-top:12px;padding:14px 16px;background:var(--sky);border-radius:12px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:keep-all}
-.login-why{margin:48px auto 0;max-width:760px;padding:24px 28px;background:#fff!important}
-.login-why b:first-child{font-size:18px}
-.login-why p{margin:6px 0 10px;color:var(--text-soft)}
-.login-why ul{margin:0 0 16px;padding-left:20px;line-height:1.9;word-break:keep-all}
+/* 로그인 안내 말풍선 (로그인 버튼 아래) */
+.login-tip{position:absolute;z-index:60;width:min(380px,calc(100vw - 24px));padding:20px 22px 18px;background:#fff;border:1px solid var(--line,#dfe6e7);border-radius:16px;box-shadow:0 14px 40px rgba(6,82,92,.18);font-size:15px;line-height:1.6;word-break:keep-all;animation:tipIn .25s ease-out}
+.login-tip::before{content:"";position:absolute;top:-8px;left:calc(var(--arrow,50%) - 8px);width:14px;height:14px;background:#fff;border-left:1px solid var(--line,#dfe6e7);border-top:1px solid var(--line,#dfe6e7);transform:rotate(45deg)}
+.login-tip li b{color:var(--text,#1d2b2d)}
+.login-tip > b{display:block;font-size:18px;color:#06525c;margin-bottom:4px;padding-right:28px}
+.login-tip p{margin:0 0 8px;color:var(--text-soft)}
+.login-tip ul{margin:0;padding-left:18px;line-height:1.85}
+.login-tip-x{position:absolute;top:10px;right:10px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;font-size:16px;color:var(--text-soft);cursor:pointer}
+.login-tip-x:hover{background:#eef4f5;color:#06525c}
+@keyframes tipIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}

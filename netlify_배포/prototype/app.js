@@ -124,12 +124,6 @@ function viewHome() {
     <div class="hashtags">${popular.map(p => `<button class="chip" data-hash="${p}">#${p}</button>`).join('')}</div>
     <p class="muted" style="font-size:12px;margin-top:12px">자주 찾는 업무 키워드</p>
   </section>
-  ${window.cloudUser && window.cloudUser() ? '' : `<section class="box login-why">
-    <b>로그인은 선택이에요</b>
-    <p>로그인하지 않아도 모든 분석 기능을 쓸 수 있어요. 로그인하면 이런 게 더 돼요.</p>
-    <ul><li><b>구글 캘린더 자동 등록</b> · 마감일과 알림이 휴대폰 캘린더로</li><li><b>어느 기기에서든 이어 쓰기</b> · 학교 PC와 집 PC가 같은 지도</li><li><b>다른 선생님의 지도·팁 보기</b> · 같은 업무를 먼저 해 본 선생님이 공유한 카드</li></ul>
-    <button class="btn sm primary" id="loginWhy">Google로 로그인</button>
-  </section>`}
   <section class="howto">
     <div class="box"><div class="num">01</div><h3>키워드로 검색</h3><p>‘학폭’을 입력해도 생활부장·인성부장 자료까지 함께 찾아요.</p></div>
     <div class="box"><div class="num">02</div><h3>1년 지도 확인</h3><p>작년 공문을 분석한 월별 할 일과 선배의 팁을 확인해요.</p></div>
@@ -160,9 +154,7 @@ function viewHome() {
   q.onblur = () => setTimeout(() => ac.classList.add('hidden'), 120);
   $('#find').onclick = () => submit(q.value.trim());
   $$('[data-rm]').forEach(b => b.onclick = () => { S.tags = S.tags.filter(t => t !== b.dataset.rm); save(); render(); });
-  $$('[data-hash]').forEach(b => b.onclick = () => submit(b.dataset.hash));
-  $('#loginWhy')?.addEventListener('click', () => $('#authBtn')?.click());
-  setTimeout(() => q.focus());
+  $$('[data-hash]').forEach(b => b.onclick = () => submit(b.dataset.hash));  setTimeout(() => q.focus());
 }
 
 function submit(word) {

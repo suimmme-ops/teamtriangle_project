@@ -25,6 +25,8 @@ function maskPII(src) {
     .replace(RE_RRN, m => (n++, wrapPII(maskDigits(m))))
     .replace(RE_MAIL, m => (n++, wrapPII('*'.repeat(Math.min(m.indexOf('@'), 6)) + m.slice(m.indexOf('@')))))
     .replace(RE_PHONE, m => (n++, wrapPII(m.slice(0, 2) + maskDigits(m.slice(2)))))
+    // 메신저 멘션 @박수임 → @박**
+    .replace(/(^|[^\w@.])@([가-힣]{2,4})(?![가-힣])/gm, (m, pre, name) => (n++, pre + '@' + wrapPII(maskName(name))))
     .replace(RE_NAME_AFTER, (m, title, sep, name) => NOT_NAME.test(name) ? m : (n++, title + sep + wrapPII(maskName(name))))
     .replace(RE_NAME_BEFORE, (m, pre, name, sp, title) => NOT_NAME.test(name) ? m : (n++, pre + wrapPII(maskName(name)) + sp + title));
   const html = esc(t).replace(/\u0001([^\u0002]*)\u0002/g, '<mark class="pii">$1</mark>');
