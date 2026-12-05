@@ -73,8 +73,11 @@ ${(b.docs || []).slice(0, 12).map(d => `===== 공문 id=${d.id} · 제목: ${Str
 // 모델을 차례로 시도: 모델마다 최대 25초, 전체 50초 안에서. trace에 시도 결과를 남김(문제 확인용)
 async function callGemini(p, key) {
   const t0 = Date.now(), trace = [];
-  let quota = false;
-  for (const model of MODELS()) {
+  let quota = false, busy = false;
+  // 구글 서버가 잠깐 붐비면(503) 1.5초 쉬고 가장 빠른 모델로 한 번 더
+  const order = [...MODELS(), 'retry'];
+  for (let model of order) {
+    if (model === 'retry') { if (!busy || Date.now() - t0 > 30000) break; await new Promise(r => setTimeout(r, 1500)); model = MODELS()[0]; }
     const left = 50000 - (Date.now() - t0);
     if (left < 4000) break;
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), Math.min(25000, left));
@@ -106,6 +109,7 @@ async function callGemini(p, key) {
       const body = await r.text();
       trace.push(`${model} ${r.status} ${ms}ms`);
       if (r.status === 429) quota = true;
+      if (r.status === 503) busy = true;
       // 키가 틀렸으면 다른 모델도 안 되니 바로 멈춤. 그 밖(모델 없음·한도·과부하)은 다음 모델로
       if ((r.status === 400 || r.status === 403) && /API key|API_KEY|permission/i.test(body)) throw Object.assign(new Error('key'), { status: 401, trace });
     } catch (e) {
