@@ -7,7 +7,18 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.glsl': 'text/plain; charset=utf-8'
 };
+const API = path.join(__dirname, '..', 'api', 'analyze.js');
+function runApi(req, res) {
+  let body = '';
+  req.on('data', c => { body += c; if (body.length > 400000) req.destroy(); });
+  req.on('end', async () => {
+    res.json = o => { if (!res.headersSent) res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(o)); };
+    try { req.body = body ? JSON.parse(body) : null; } catch { req.body = null; }
+    try { await require(API)(req, res); } catch (e) { res.statusCode = 500; res.json({ ok: false, error: String(e.message || e) }); }
+  });
+}
 http.createServer((req, res) => {
+  if (req.url.split('?')[0] === '/api/analyze' && fs.existsSync(API)) return runApi(req, res);
   const p = path.normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^([/\\])+/, '');
   let file = path.join(ROOT, p);
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }

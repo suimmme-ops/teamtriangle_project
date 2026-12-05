@@ -69,12 +69,12 @@ function viewOnboard() {
         <div class="field"><label>학교급</label><div class="seg" id="lv">${LEVELS.map(l => `<button data-v="${l}" class="${tmp.level===l?'on':''}">${l}</button>`).join('')}</div></div>
         <div class="row">
           <div class="field grow"><label>시·도</label><select class="input" id="sido"><option value="">선택</option>${SIDO.map(s => `<option ${tmp.sido===s?'selected':''}>${s}</option>`).join('')}</select></div>
-          <div class="field grow"><label>교육지원청</label><select class="input" id="office"></select></div>
+          <div class="field grow"><label>교육지원청</label><input class="input" id="office" list="officeList" autocomplete="off" placeholder="시·도를 먼저 선택"><datalist id="officeList"></datalist></div>
         </div>
-        <div class="count-preview" id="preview"></div>
+        <div class="count-preview" id="preview">소속은 공문 분류와, 같은 업무 선생님들이 공유한 지도를 찾는 데 쓰여요</div>
         <div class="consent">
           <b>데이터 이용 동의</b>
-          <label><input type="checkbox" id="c1" ${c.svc?'checked':''}><span><span class="req">[필수]</span> 서비스 이용·AI 분석<small>개인정보는 가린 뒤 분석 · <span class="nb">원문은 30일 뒤 삭제</span></small></span></label>
+          <label><input type="checkbox" id="c1" ${c.svc?'checked':''}><span><span class="req">[필수]</span> 서비스 이용·AI 분석<small>원본 파일은 이 브라우저에서만 읽어요 · <span class="nb">AI(Google Gemini)에는 개인정보를 가린 글자만</span></small></span></label>
           <label><input type="checkbox" id="c2" ${c.share?'checked':''}><span>[선택] 업무 지도 공유<small>공개 공문의 업무 카드만 익명으로</small></span></label>
           <label><input type="checkbox" id="c3" ${c.fb?'checked':''}><span>[선택] 내 팁 공개<small>연도·학교급·업무로만 표시</small></span></label>
         </div>
@@ -87,25 +87,20 @@ function viewOnboard() {
       <div class="box card-f float-3"><div style="font-size:14px;font-weight:700;color:#8a6a2f">선배 팁</div><p style="margin:8px 0 0;font-size:19px;word-break:keep-all">“3월 첫 주에 구성하세요.”</p></div>
     </div>
   </section>`;
-  const preview = () => {
-    const ok = tmp.level && tmp.sido && tmp.office;
-    $('#preview').innerHTML = ok
-      ? `<span>${esc(tmp.office)} ${tmp.level} — 공문 <b>${kwCount(tmp.office)*7}건</b> · 선배 팁 <b>${kwCount(tmp.level+tmp.sido)}개</b>가 등록되어 있어요</span>`
-      : '소속을 고르면 자료 수를 보여드려요';
-  };
+  // 교육지원청: 목록에서 고르거나 직접 입력
   const fillOffice = () => {
-    if (tmp.sido && !officesOf(tmp.sido).includes(tmp.office)) tmp.office = officesOf(tmp.sido)[0];
-    $('#office').innerHTML = tmp.sido ? officesOf(tmp.sido).map(o => `<option ${tmp.office===o?'selected':''}>${o}</option>`).join('') : '<option value="">시·도를 먼저 선택</option>';
-    preview();
+    if (tmp.sido && !tmp.office) tmp.office = officesOf(tmp.sido)[0];
+    $('#officeList').innerHTML = tmp.sido ? officesOf(tmp.sido).map(o => `<option value="${esc(o)}">`).join('') : '';
+    $('#office').value = tmp.office; $('#office').placeholder = tmp.sido ? '목록에서 고르거나 직접 입력' : '시·도를 먼저 선택';
   };
-  $$('#lv button').forEach(b => b.onclick = () => { tmp.level = b.dataset.v; $$('#lv button').forEach(x => x.classList.toggle('on', x === b)); preview(); });
+  $$('#lv button').forEach(b => b.onclick = () => { tmp.level = b.dataset.v; $$('#lv button').forEach(x => x.classList.toggle('on', x === b)); });
   $('#sido').onchange = e => { tmp.sido = e.target.value; tmp.office = ''; fillOffice(); };
-  $('#office').onchange = e => { tmp.office = e.target.value; preview(); };
+  $('#office').oninput = e => { tmp.office = e.target.value.trim(); };
   fillOffice();
   $('#start').onclick = () => {
     if (!tmp.level || !tmp.sido || !tmp.office) return toast('학교급 · 시·도 · 교육지원청을 모두 골라주세요');
     if (!$('#c1').checked) return toast('필수 동의 항목에 체크해 주세요');
-    S.profile = tmp; S.consent = { svc: true, share: $('#c2').checked, fb: $('#c3').checked, ver: 'v0.2', at: new Date().toISOString() };
+    S.profile = tmp; S.consent = { svc: true, share: $('#c2').checked, fb: $('#c3').checked, ver: 'v1.0', at: new Date().toISOString() };
     toast(`${tmp.office} · ${tmp.level}로 저장했어요`); go('home');
   };
 }
@@ -127,8 +122,14 @@ function viewHome() {
       <div class="ac box hidden" id="ac"></div>
     </div>
     <div class="hashtags">${popular.map(p => `<button class="chip" data-hash="${p}">#${p}</button>`).join('')}</div>
-    <p class="muted" style="font-size:12px;margin-top:12px">${S.profile.level} 선생님들이 많이 찾는 키워드</p>
+    <p class="muted" style="font-size:12px;margin-top:12px">자주 찾는 업무 키워드</p>
   </section>
+  ${window.cloudUser && window.cloudUser() ? '' : `<section class="box login-why">
+    <b>로그인은 선택이에요</b>
+    <p>로그인하지 않아도 모든 분석 기능을 쓸 수 있어요. 로그인하면 이런 게 더 돼요.</p>
+    <ul><li><b>구글 캘린더 자동 등록</b> · 마감일과 알림이 휴대폰 캘린더로</li><li><b>어느 기기에서든 이어 쓰기</b> · 학교 PC와 집 PC가 같은 지도</li><li><b>다른 선생님의 지도·팁 보기</b> · 같은 업무를 먼저 해 본 선생님이 공유한 카드</li></ul>
+    <button class="btn sm primary" id="loginWhy">Google로 로그인</button>
+  </section>`}
   <section class="howto">
     <div class="box"><div class="num">01</div><h3>키워드로 검색</h3><p>‘학폭’을 입력해도 생활부장·인성부장 자료까지 함께 찾아요.</p></div>
     <div class="box"><div class="num">02</div><h3>1년 지도 확인</h3><p>작년 공문을 분석한 월별 할 일과 선배의 팁을 확인해요.</p></div>
@@ -142,7 +143,7 @@ function viewHome() {
     list = ALL_KW.filter(k => !S.tags.includes(k) && (k.includes(v) || (isCho(v) && cho(k).startsWith(v)))).slice(0, 7);
     if (!list.length) { ac.classList.add('hidden'); return; }
     sel = -1;
-    ac.innerHTML = list.map((k, i) => `<button data-i="${i}"><span>#${k}</span><span class="muted" style="font-size:12px">자료 ${kwCount(k)}건</span></button>`).join('');
+    ac.innerHTML = list.map((k, i) => `<button data-i="${i}"><span>#${k}</span><span class="muted" style="font-size:12px">${esc(DUTIES[dutyOfWord(k)]?.name || '')}</span></button>`).join('');
     ac.classList.remove('hidden');
     $$('button', ac).forEach(b => b.onmousedown = e => { e.preventDefault(); submit(list[+b.dataset.i]); });
   };
@@ -160,6 +161,7 @@ function viewHome() {
   $('#find').onclick = () => submit(q.value.trim());
   $$('[data-rm]').forEach(b => b.onclick = () => { S.tags = S.tags.filter(t => t !== b.dataset.rm); save(); render(); });
   $$('[data-hash]').forEach(b => b.onclick = () => submit(b.dataset.hash));
+  $('#loginWhy')?.addEventListener('click', () => $('#authBtn')?.click());
   setTimeout(() => q.focus());
 }
 
@@ -175,16 +177,16 @@ function suggestModal(word) {
   const k = dutyOfWord(word);
   let sugs = [];
   if (k) {
-    const own = DUTIES[k].aliases.filter(a => a !== word).map(a => ({ w: a, why: `같은 업무 공문 ${kwCount(a)}건에서 함께 등장` }));
-    const rel = DUTIES[k].related.flatMap(r => DUTIES[r].aliases.slice(0, 2).map(a => ({ w: a, why: '연관 업무 · 선생님들이 함께 선택한 키워드' })));
+    const own = DUTIES[k].aliases.filter(a => a !== word).map(a => ({ w: a, why: `학교에 따라 ‘${DUTIES[k].name}’ 업무를 이렇게도 불러요` }));
+    const rel = DUTIES[k].related.flatMap(r => DUTIES[r].aliases.slice(0, 2).map(a => ({ w: a, why: `연관 업무 · ${DUTIES[r].name}` })));
     sugs = [...own, ...rel].filter(s => !S.tags.includes(s.w)).slice(0, 10);
   }
   if (!sugs.length) return openRoadmap();
   modal(`
-    <span class="sticker">AI 추천 키워드</span>
+    <span class="sticker">비슷한 업무 이름</span>
     <h2>혹시 이 이름으로도 불리나요?</h2>
     <p class="muted" style="margin:6px 0 0">‘<b>${esc(word)}</b>’와 공통점이 있는 키워드예요. 학교마다 업무 이름이 달라서, 내 업무 범위에 해당하는 것만 골라주세요. 고른 키워드의 자료까지 함께 모아 지도를 그려요.</p>
-    <div class="sug-list">${sugs.map((s, i) => `<label class="sug"><input type="checkbox" data-i="${i}"><span><b>#${esc(s.w)}</b><span class="why">${s.why}</span></span><span class="n">${kwCount(s.w)}</span></label>`).join('')}</div>
+    <div class="sug-list">${sugs.map((s, i) => `<label class="sug"><input type="checkbox" data-i="${i}"><span><b>#${esc(s.w)}</b><span class="why">${esc(s.why)}</span></span></label>`).join('')}</div>
     <div class="row"><input class="input grow" id="addkw" placeholder="+ 직접 키워드 추가 (예: 수업나눔)" style="max-width:300px"><span class="grow"></span>
       <button class="btn" id="skip">건너뛰기</button><button class="btn primary" id="ok">태그로 추가하고 지도 보기</button></div>`,
   m => {
@@ -208,11 +210,10 @@ function openRoadmap() {
 const monthOrder = () => S.startFeb ? [2,3,4,5,6,7,8,9,10,11,12,1] : [1,2,3,4,5,6,7,8,9,10,11,12];
 function docLabel(t) {
   const p = S.profile;
-  if (t.org === 'school') return `○○${p.level.replace('등학교', '').replace('학교', '')}학교-${t.no} (${t.date})`;
-  if (t.org === 'sido') return `${p.sido}교육청 ${t.dept}-${t.no} (${t.date})`;
-  if (t.org === 'upload') return `${t.docNo} (${t.date})`;
-  if (t.org === 'register') return `문서등록대장 No.${t.no} (${t.date})`;
-  return `${p.office} ${t.dept}-${t.no} (${t.date})`;
+  const when = t.date ? ` (${t.date})` : '';
+  if (t.org === 'upload') return t.docNo ? `${t.docNo}${when}` : `올린 공문${when}`;
+  if (t.org === 'register') return `문서등록대장 No.${t.no || '-'}${when}`;
+  return `기본 일정 · ${p.level} 일반적인 연간 흐름`;
 }
 
 function viewRoadmap() {
@@ -290,6 +291,7 @@ function viewRoadmap() {
     if (S.checks[id]) { const c = $(`[data-card="${id}"]`); c && c.classList.add('justdone'); toast('완료로 표시했어요'); }
   });
   $$('[data-doc]').forEach(b => b.onclick = () => docModal(items.find(t => t.id === b.dataset.doc)));
+  $$('[data-ask]').forEach(b => b.onclick = () => askModal(items.find(t => t.id === b.dataset.ask)));
   $$('[data-tips]').forEach(b => b.onclick = () => $(`#tips-${b.dataset.tips}`).classList.toggle('hidden'));
   $$('[data-tipform]').forEach(f => f.onsubmit = e => {
     e.preventDefault();
@@ -343,8 +345,8 @@ function taskCard(t, showDuty) {
   const tips = [...t.tips, ...(S.fb[t.id] || []), ...(window.SHARED.tips[t.id] || [])];
   const moves = tips.filter(x => x.month && x.month !== t.m);
   const sum = tips.length >= 2 && moves.length >= 2 && moves.every(x => x.month === moves[0].month)
-    ? `AI 요약: 선배 ${tips.length}명 중 ${moves.length}명이 <b>${moves[0].month}월</b>로 옮기는 걸 추천했어요`
-    : tips.length >= 2 ? `AI 요약: 선배 ${tips.length}명의 팁이 있어요. 시기·방법 위주로 확인하세요` : '';
+    ? `팁 요약: 선배 ${tips.length}명 중 ${moves.length}명이 <b>${moves[0].month}월</b>로 옮기는 걸 추천했어요`
+    : '';
   const done = !!S.checks[t.id];
   return `
   <article class="box tcard ${done ? 'done' : ''}" data-card="${t.id}">
@@ -360,8 +362,9 @@ function taskCard(t, showDuty) {
       </div>
     </div>
     <div style="font-size:14px">${esc(t.summary)}</div>
-    ${t.custom ? '' : t.quick ? `<div class="receipt" style="cursor:default"><span class="grow">${esc(docLabel(t))}</span><b data-go="upload" style="cursor:pointer">공문 올려 자세히 ›</b></div>` : `<button class="receipt" data-doc="${t.id}" title="근거 공문 보기"><span class="grow">${esc(docLabel(t))}</span><b>원문 대조 ›</b></button>
-    <div class="verified">담당자 ${t.verified}명이 확인한 일정</div>`}
+    ${t.custom ? '' : t.quick ? `<div class="receipt" style="cursor:default"><span class="grow">${esc(docLabel(t))}</span><b data-go="upload" style="cursor:pointer">공문 올려 자세히 ›</b></div>`
+      : t.org === 'upload' ? `<button class="receipt" data-doc="${t.id}" title="근거 문장 보기"><span class="grow">${esc(docLabel(t))}</span><b>근거 보기 ›</b></button>`
+      : `<div class="receipt" style="cursor:default"><span class="grow">${esc(docLabel(t))}</span><b data-go="upload" style="cursor:pointer">내 공문으로 바꾸기 ›</b></div>`}
     <button class="tips-btn" data-tips="${t.id}"><span>선배 팁 ${tips.length}개</span><span>${tips.length ? '펼치기 ▾' : '첫 팁 남기기 ▾'}</span></button>
     <div class="tips hidden" id="tips-${t.id}">
       ${sum ? `<div class="ai-sum">${sum}</div>` : ''}
@@ -375,27 +378,49 @@ function taskCard(t, showDuty) {
         <button class="btn sm" style="margin-top:6px;background:var(--gold)">다음 담당자에게 남기기</button>
       </form>
     </div>
-    <div class="card-actions"><button class="btn sm" disabled title="다음 버전 예정">이 업무 물어보기 · 준비 중</button></div>
+    <div class="card-actions"><button class="btn sm" data-ask="${t.id}">AI에게 이 업무 물어보기</button></div>
   </article>`;
 }
 
+// 공문으로 만든 카드의 근거: 원문 전체가 아니라, 분석할 때 찾은 근거 문장 한 줄만 저장돼 있음
 function docModal(t) {
   modal(`
-    <span class="sticker" style="background:var(--sky)">근거 공문 · 원문 대조</span>
+    <span class="sticker" style="background:var(--sky)">근거 문장</span>
     <h2 style="margin-top:12px">${esc(t.title)}</h2>
-    <div class="box" style="margin:16px 0;padding:14px;box-shadow:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--cream)">
-      <div>문서번호 · ${esc(docLabel(t))}</div>
-      <div>공개구분 · <b>공개</b> &nbsp;|&nbsp; 업무 지도 반영 · ${t.verified}명 확인</div>
+    <div class="box" style="margin:16px 0;padding:14px;box-shadow:none;font-size:14px;background:var(--cream)">
+      <div>문서 · ${esc(docLabel(t))}${t.shared ? ' · 다른 선생님이 공유' : ''}</div>
+      <div style="margin-top:4px">처리 순서 · ${esc(t.summary)}</div>
     </div>
-    <div class="doctext">…(중략)…
-2. 관련하여 <mark class="ev">${esc(t.evidence)}</mark>
+    <div class="doctext">${t.evidence ? `<mark class="ev">${esc(t.evidence)}</mark>` : '근거 문장이 저장되지 않은 카드예요.'}</div>
+    <p class="muted" style="font-size:13px;margin-top:12px">원본 공문은 저장하지 않아요. <b>근거 문장 한 줄과 업무 카드</b>만 남아요. 일정이 다르면 카드의 ✎로 고쳐 주세요.</p>
+    <div class="row"><span class="grow"></span><button class="btn" data-close>닫기</button></div>`);
+}
 
-3. 붙임 서식을 참고하여 기한 내 처리하여 주시기 바랍니다.
-담당: <mark class="pii">홍**</mark> (☎ <mark class="pii">0**-***-****</mark>)
-…(후략)…</div>
-    <p class="muted" style="font-size:13px;margin-top:12px">공유 DB에는 원문이 아니라 <b>근거 문장 한 줄과 구조화된 카드</b>만 저장돼요. 원문 파일은 업로드한 선생님만 볼 수 있어요.</p>
-    <div class="row"><span class="grow"></span><button class="btn" data-close>닫기</button><button class="btn pink" id="report">일정이 달라요 (수정 제안)</button></div>`,
-  m => $('#report', m).onclick = () => { closeModal(); toast('수정 제안을 보냈어요. 다른 담당자 확인 후 반영돼요'); });
+// AI에게 이 업무 물어보기 (업무 이름·설명과 질문만 보냄)
+function askModal(t) {
+  const duty = DUTIES[t.duty]?.name || '';
+  modal(`
+    <span class="sticker">AI에게 물어보기</span>
+    <h2 style="margin-top:12px">${esc(t.title)}</h2>
+    <p class="muted" style="margin:6px 0 12px">${t.m}월 · ${esc(t.summary)}</p>
+    <div class="row" style="gap:6px;margin-bottom:8px">${['처음 하는데 무엇부터 준비하나요?', '자주 하는 실수는?', '누구와 협의해야 하나요?'].map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <textarea class="input" id="askQ" rows="3" placeholder="궁금한 점을 적어 주세요 (이름·학교명은 적지 마세요)"></textarea>
+    <div class="ai-answer hidden" id="askA"></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">AI 답변은 참고용이에요. 정확한 기한과 방법은 교육청 공문·지침에서 확인하세요.</p>
+    <div class="row" style="margin-top:12px"><span class="grow"></span><button class="btn" data-close>닫기</button><button class="btn primary" id="askGo">물어보기</button></div>`,
+  m => {
+    $$('[data-q]', m).forEach(b => b.onclick = () => { $('#askQ', m).value = b.dataset.q; });
+    $('#askGo', m).onclick = async () => {
+      const q = $('#askQ', m).value.trim(); if (!q) return toast('질문을 적어 주세요');
+      const b = $('#askGo', m), a = $('#askA', m);
+      b.disabled = true; b.textContent = '답을 찾는 중…';
+      try {
+        const data = await aiCall('ask', { duty, task: { title: t.title, summary: t.summary, m: t.m }, question: maskPII(q).text }, 30000);
+        a.textContent = data.answer || '답을 받지 못했어요';
+      } catch (e) { a.textContent = e.code === 'off' ? 'AI에 연결할 수 없어요. 인터넷 주소(https)로 접속했는지 확인해 주세요.' : e.code === 'quota' ? 'AI 무료 사용 한도를 넘었어요. 1분쯤 뒤 다시 물어봐 주세요.' : 'AI가 답하지 못했어요. 잠시 뒤 다시 해 보세요.'; }
+      a.classList.remove('hidden'); b.disabled = false; b.textContent = '다시 물어보기';
+    };
+  });
 }
 
 // 로드맵 초기화: 지울 범위를 고르고, 앱 전체 초기화 말고는 Ctrl+Z로 되돌릴 수 있음
@@ -455,7 +480,7 @@ function addCardModal(k) {
   m => $('#ok', m).onclick = () => {
     const title = $('#nt', m).value.trim(); if (!title) return toast('업무명을 입력해 주세요');
     snapshot(`‘${title}’ 추가`);
-    mineOf(k).push({ id: 'c' + Date.now(), m: +$('#nm', m).value, week: $('#nw', m).value, title, summary: $('#ns', m).value || '학교 자체 업무', custom: true, tips: [], verified: 0 });
+    mineOf(k).push({ id: 'c' + Date.now(), m: +$('#nm', m).value, week: $('#nw', m).value, title, summary: $('#ns', m).value || '학교 자체 업무', custom: true, tips: [] });
     S.month = +$('#nm', m).value; save(); closeModal(); render(); toast('내 로드맵에 추가했어요', true);
   });
 }
@@ -467,17 +492,14 @@ function viewEmpty() {
     
     <span class="sticker" style="background:var(--orange)">자료 없음</span>
     <h1 style="margin-top:14px;font-size:clamp(26px,4vw,40px)">‘${esc(S.tags.join(', '))}’ 업무 지도가 아직 없어요</h1>
-    <p style="max-width:560px;margin:12px auto">${esc(S.profile.office)}에는 이전 담당자가 올린 자료가 없어요.<br>가지고 계신 공문을 올려주시면 AI가 1년 로드맵을 그려드리고, <b>내년 담당자에게는 첫 번째 지도</b>가 됩니다.</p>
+    <p style="max-width:560px;margin:12px auto">아직 이 업무의 기본 일정이나 공유된 지도가 없어요.<br>가지고 계신 공문을 올려주시면 AI가 1년 로드맵을 그려드리고, <b>내년 담당자에게는 첫 번째 지도</b>가 됩니다.</p>
     <div class="row" style="justify-content:center;margin-top:18px">
-      <span class="chip ${S.wide ? 'on' : ''}" id="wide">검색 범위 넓히기 (${S.profile.sido} 전체 → 전국)</span>
       <button class="btn" id="reset">다른 키워드로 검색</button>
       <button class="btn primary" data-go="upload">내 공문 올려서 지도 만들기</button>
     </div>
-    ${S.wide ? `<p class="muted" style="margin-top:16px">전국 범위에서도 ‘${esc(word)}’ 자료가 부족해요. 첫 번째 지도를 만들어 주세요.</p>` : ''}
     <div style="margin-top:28px"><p class="muted" style="font-size:13px">지금 지도가 있는 업무로 둘러보기</p>
       <div class="row" style="justify-content:center">${Object.keys(DUTIES).filter(hasData).map(k => `<button class="chip" data-try="${esc(DUTIES[k].aliases[0])}">${DUTIES[k].emoji} ${esc(DUTIES[k].name)}</button>`).join('')}</div></div>
   </div>`;
-  $('#wide').onclick = () => { S.wide = !S.wide; save(); render(); };
   $('#reset').onclick = () => { S.tags = []; go('home'); };
   $$('[data-try]').forEach(b => b.onclick = () => { S.tags = [b.dataset.try]; save(); openRoadmap(); });
 }

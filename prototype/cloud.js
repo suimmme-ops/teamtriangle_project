@@ -29,7 +29,7 @@
   function paintAuth() {
     const el = document.getElementById('authBtn'); if (!el) return;
     if (user) { el.textContent = `${user.displayName || '내 계정'} · 로그아웃`; el.title = user.email || ''; el.classList.add('is-in'); }
-    else { el.textContent = 'Google로 로그인'; el.title = '로그인하면 어느 기기에서든 이어서 쓰고, 마감을 구글 캘린더에 자동으로 넣어요'; el.classList.remove('is-in'); }
+    else { el.textContent = 'Google로 로그인'; el.title = '로그인은 선택이에요. 로그인하면 구글 캘린더 자동 등록, 어느 기기에서든 이어 쓰기, 다른 선생님이 공유한 지도·팁 보기가 돼요'; el.classList.remove('is-in'); }
   }
   async function signIn() {
     try {
@@ -95,15 +95,18 @@
   const yearLabel = () => `${new Date().getFullYear()} · ${(S.profile && S.profile.level || '').replace('학교', '')} 담당자`;
   window.cloudShareTip = tip => {
     if (!user) return;
-    db.collection('tips').add({ ...tip, who: yearLabel(), uid: user.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() })
+    db.collection('tips').add({ ...tip, text: maskSchool(tip.text), who: yearLabel(), uid: user.uid, createdAt: firebase.firestore.FieldValue.serverTimestamp() })
       .then(() => toast('팁을 다음 담당자들과 공유했어요')).catch(cloudError);
   };
   // 공개 공문으로 만든 카드만 받음 (flows.js에서 걸러서 넘김)
+  // 공유 전에 학교를 알아볼 수 있는 정보 지우기: 학교명 → ○○학교, 학교 공문번호는 빼고 교육청·교육부 번호만 남김
+  const maskSchool = s => String(s || '').replace(/[가-힣A-Za-z]{1,12}(초등학교|중학교|고등학교|특수학교|학교)/g, '○○학교').replace(/(([가-힣]{1,10})(초|중|고))/g, '(○○$2)');
+  const safeNo = n => /(교육청|교육지원청|교육부)/.test(String(n || '').split('-')[0]) ? n : '';
   window.cloudShareCards = (dutyName, cards) => {
     if (!user || !cards.length) return Promise.resolve(0);
     const batch = db.batch();
     cards.forEach(c => batch.set(db.collection('cards').doc(), {
-      duty: dutyName, title: c.title, m: c.m, week: c.week, summary: c.summary, docNo: c.docNo, date: c.date, evidence: c.evidence,
+      duty: dutyName, title: maskSchool(c.title), m: c.m, week: c.week, summary: maskSchool(c.summary), docNo: safeNo(c.docNo), date: c.date, evidence: maskSchool(c.evidence),
       level: (S.profile && S.profile.level) || '', sido: (S.profile && S.profile.sido) || '', uid: user.uid,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     }));
@@ -124,7 +127,7 @@
       need.forEach(n => { SHARED.cards[n] = []; });
       cs.forEach(d => {
         const c = d.data(); if (c.uid === user.uid) return;   // 내 카드는 이미 내 로드맵에 있음
-        SHARED.cards[c.duty].push({ id: 's_' + d.id, m: c.m, week: c.week, title: c.title, summary: c.summary, org: 'upload', docNo: c.docNo, date: c.date, verified: 1, evidence: c.evidence, tips: [], shared: true });
+        SHARED.cards[c.duty].push({ id: 's_' + d.id, m: c.m, week: c.week, title: c.title, summary: c.summary, org: 'upload', docNo: c.docNo, date: c.date, evidence: c.evidence, tips: [], shared: true });
         changed = true;
       });
       const tips = {};

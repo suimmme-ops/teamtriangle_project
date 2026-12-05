@@ -3,34 +3,10 @@
    ========================================================= */
 
 /* ================= 3. 공문 업로드 ================= */
-// 실제 버전 기준 한도 (프로토타입은 파일 이름만 다룸)
+// 한 번에 올릴 수 있는 한도 (파일은 이 브라우저 안에서만 읽음)
 const LIMIT = { files: 300, totalMB: 500, fileMB: 50 };
 const IMG_EXT = ['PNG', 'JPG', 'JPEG'];
 let UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
-const DOC_TPL = [
-  { due: '3. 20.(금)', m: 3, week: '3주', sum: '계획서 작성 → 내부결재 → 업무관리시스템 제출', ev: '붙임 서식에 따라 작성하여 2026. 3. 20.(금)까지 업무관리시스템으로 제출하여 주시기 바랍니다.', no: '4102', dt: '2026.03.03.', warn: '‘2025. 12. 26.’은 작년 보고일이라 마감일에서 제외했어요' },
-  { due: '4. 3.(금)', m: 4, week: '1주', sum: '대상자 명단 회신(4/3) → 4/10 참석 → 결과 공유', ev: '대상자 명단을 2026. 4. 3.(금)까지 회신하고, 2026. 4. 10.(금) 14:00 행사에 참석하여 주시기 바랍니다.', no: '5288', dt: '2026.03.24.', warn: '이 공문엔 날짜가 두 개(명단 회신 4/3, 행사 4/10) 있어요. 마감일이 맞는지 확인해 주세요' },
-  { due: '12. 5.(금)', m: 12, week: '1주', sum: '연간 실적 정리 → 예산 정산 → 결과보고서 제출', ev: '결과보고서(예산 정산 포함)를 2026. 12. 5.(금)까지 제출하여 주시기 바랍니다.', no: '9031', dt: '2026.11.17.', warn: '' },
-];
-const M = (m, week, due, sum, ev, no, dt, warn = '') => ({ m, week, due, sum, ev, no, dt, warn });
-// 업무관리시스템에서 묶음으로 내려받았다고 가정한 예시 (파일명 = 공문 제목)
-const DEMO_FILES = [
-  ['(교육과정과-2031 (본문)) 2026학년도 학교교육과정 편성·운영 계획 제출 요청.pdf', '공개', M(2, '4주', '2. 27.(금)', '교과별 시수 확정 → 교육과정위원회·학교운영위원회 심의 → 제출', '학교교육과정 편성·운영 계획을 학교운영위원회 심의를 거쳐 2026. 2. 27.(금)까지 제출하여 주시기 바랍니다.', '2031', '2026.02.04.')],
-  ['(교육과정지원과-1021 (본문)) 2026학년도 교원학습공동체 운영계획 제출 안내.pdf', '공개', M(3, '3주', '3. 20.(금)', '공동체별 계획서 취합 → 내부결재 → 업무관리시스템 제출', '교원학습공동체 운영계획을 붙임 서식에 따라 2026. 3. 20.(금)까지 제출하여 주시기 바랍니다.', '1021', '2026.02.27.', '‘2025. 12. 26.’은 작년 보고일이라 마감일에서 제외했어요')],
-  ['(서울가재울초등학교-12310 (본문)) [게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행.pdf', '공개'],
-  ['(잠실초등학교-12308 (본문)) [게시] (잠실초) 2026학년도 국제바칼로레아(IB) 연구학교 2차년도 성과 보고회 안내.pdf', '공개'],
-  ['2026학년도 학업성적관리위원회 개최 계획(내부결재).hwpx', '비공개', M(3, '2주', '3. 13.(금)', '평가계획 취합 → 위원회 개최 → 회의록 작성', '학업성적관리위원회를 2026. 3. 13.(금)까지 개최하여 교과별 평가계획을 심의하고자 합니다.', '212', '2026.03.05.')],
-  ['(교육과정지원과-1618 (본문)) 2026 교육과정 컨설팅 역량강화 연수 신청 안내.odt', '공개'],
-  ['2026 수업나눔 축제 참가 신청 안내(희망교 대상).hwpx', '공개', M(10, '2주', '10. 16.(금)', '희망 교사 섭외 → 지도안 작성 → 참가 신청', '참가를 희망하는 학교는 2026. 10. 16.(금)까지 신청하여 주시기 바랍니다.', '3310', '2026.09.21.')],
-  ['교원 연수 수요조사 회신 요청.jpg', '공개', M(5, '2주', '5. 15.(금)', '교내 희망 주제 조사 → 취합 → 회신', '2학기 교원 연수 수요조사 결과를 2026. 5. 15.(금)까지 회신하여 주시기 바랍니다.', '1903', '2026.04.30.')],
-  ['(교육과정지원과-1021 (첨부1)) 교원학습공동체 운영계획서 서식.hwpx'],
-  ['(교육과정과-2031 (첨부1)) 2026학년도 교육과정 편성 지침.pdf'],
-  ['2026 교육정책 홍보 리플릿 배부 알림.pdf', '공개'],
-  ['(교육과정지원과-2980 (본문)) 학교자율과제 중간 점검 자료 제출.pdf', '공개', M(7, '1주', '7. 10.(금)', '추진 실적 정리 → 예산 집행률 확인 → 점검 자료 제출', '학교자율과제 1학기 추진 실적과 예산 집행 현황을 2026. 7. 10.(금)까지 제출하여 주시기 바랍니다.', '2980', '2026.06.22.')],
-  ['디지털 선도학교 운영 결과 보고 요청(해당교).pdf', '공개', M(12, '1주', '12. 4.(금)', '연간 실적 정리 → 결과보고서 제출', '해당 학교는 운영 결과보고서를 2026. 12. 4.(금)까지 제출하여 주시기 바랍니다.', '9031', '2026.11.17.')],
-  ['2026학년도 학교교육과정 평가회 운영 결과 보고.hwp', '공개'],
-];
-
 const OK_EXT = ['PDF', 'ODT', 'HWPX', 'HWP', 'PNG', 'JPG', 'JPEG'];
 // 업무관리시스템 저장형식 ①: "(문서번호 (본문)) 문서의제목.pdf" — 문서번호로 본문·첨부를 한 공문으로 묶음
 const NAME_RE = /^\((.+?-\d+)\s*\((본문|첨부[^)]*)\)\)\s*(.+)$/;
@@ -39,7 +15,7 @@ function mkFile(name, extra = {}) {
   return { name, ext, lvl: '공개', docNo: m ? m[1] : null, kind: m ? (m[2] === '본문' ? '본문' : '첨부') : '본문', ...extra };
 }
 // 문서등록대장 표를 드래그해 복사했을 때의 모양(탭 구분)을 흉내 낸 예시
-const SAMPLE_REGISTER = "\t\t12288\t2026학년도 학교교육과정 편성·운영 계획 제출 요청\t강혜주\t이근희\t2026-02-04\n\t\t12291\t2026년 1차 학교폭력 실태조사 실시 안내\t강혜주\t이근희\t2026-02-06\n\t\t12295\t2026학년도 교원학습공동체 운영계획 제출 안내\t강혜주\t이근희\t2026-02-27\n\t\t12297\t2026 학교스포츠클럽 리그 참가 신청 안내\t강혜주\t이근희\t2026-03-02\n\t\t12301\t2026학년도 학업성적관리위원회 개최 계획(내부결재)\t강혜주\t이근희\t2026-03-05\n\t\t12303\t2026 교육과정 컨설팅 역량강화 연수 신청 안내\t강혜주\t이근희\t2026-03-06\n\t\t12305\t2026 교육정책 홍보 리플릿 배부 알림\t강혜주\t이근희\t2026-03-09\n\t\t12308\t[게시] (잠실초) 2026학년도 국제바칼로레아(IB) 연구학교 2차년도 성과 보고회 안내\t강혜주\t이근희\t2026-03-11\n\t\t12310\t[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행\t강혜주\t이근희\t2026-03-12\n\t\t12344\t교원 연수 수요조사 회신 요청\t강혜주\t이근희\t2026-04-30\n\t\t12371\t학교자율과제 중간 점검 자료 제출\t강혜주\t이근희\t2026-06-22\n\t\t12398\t2026 수업나눔 축제 참가 신청 안내(희망교 대상)\t강혜주\t이근희\t2026-09-21\n\t\t12412\t2026 진로체험의 날 운영 계획 제출\t강혜주\t이근희\t2026-09-28\n\t\t12436\t디지털 선도학교 운영 결과 보고 요청(해당교)\t강혜주\t이근희\t2026-11-17";
+const SAMPLE_REGISTER = "\t\t12288\t2026학년도 학교교육과정 편성·운영 계획 제출 요청\t홍길동\t김철수\t2026-02-04\n\t\t12291\t2026년 1차 학교폭력 실태조사 실시 안내\t홍길동\t김철수\t2026-02-06\n\t\t12295\t2026학년도 교원학습공동체 운영계획 제출 안내\t홍길동\t김철수\t2026-02-27\n\t\t12297\t2026 학교스포츠클럽 리그 참가 신청 안내\t홍길동\t김철수\t2026-03-02\n\t\t12301\t2026학년도 학업성적관리위원회 개최 계획(내부결재)\t홍길동\t김철수\t2026-03-05\n\t\t12303\t2026 교육과정 컨설팅 역량강화 연수 신청 안내\t홍길동\t김철수\t2026-03-06\n\t\t12305\t2026 교육정책 홍보 리플릿 배부 알림\t홍길동\t김철수\t2026-03-09\n\t\t12308\t[게시] (잠실초) 2026학년도 국제바칼로레아(IB) 연구학교 2차년도 성과 보고회 안내\t홍길동\t김철수\t2026-03-11\n\t\t12310\t[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행\t홍길동\t김철수\t2026-03-12\n\t\t12344\t교원 연수 수요조사 회신 요청\t홍길동\t김철수\t2026-04-30\n\t\t12371\t학교자율과제 중간 점검 자료 제출\t홍길동\t김철수\t2026-06-22\n\t\t12398\t2026 수업나눔 축제 참가 신청 안내(희망교 대상)\t홍길동\t김철수\t2026-09-21\n\t\t12412\t2026 진로체험의 날 운영 계획 제출\t홍길동\t김철수\t2026-09-28\n\t\t12436\t디지털 선도학교 운영 결과 보고 요청(해당교)\t홍길동\t김철수\t2026-11-17";
 const cleanTitle = n => n.replace(/\.[^.]+$/, '').replace(NAME_RE, '$3').replace(/^\[게시\]\s*/, '').trim();
 // 같은 문서번호의 본문이 있으면 첨부파일은 그 공문에 딸린 파일로 취급
 const parentOf = f => f.kind === '첨부' && f.docNo ? UP.files.find(p => p.kind === '본문' && p.docNo === f.docNo) : null;
@@ -85,7 +61,7 @@ function ensureDuty() {
 }
 const normT = s => s.replace(/\[게시\]/g, '').replace(/[\s()\[\]·.,\-_]/g, '');
 const matchShort = title => (UP.short || []).find(s => { const a = normT(s.title), b = normT(title); return a && b && (a.includes(b) || b.includes(a)); });
-// 프로토타입: 공문 제목 기반 규칙 분류. 실제 버전은 AI가 수신처·본문·붙임까지 읽고 판단
+// 공문 제목 기반 규칙 분류 (먼저 바로 보여 주고, AI가 연결돼 있으면 aiClassify가 한 번 더 판단)
 function classify(name) {
   const t = name.replace(/\.[^.]+$/, '');
   const mine = (S.profile.school || '').replace(/\s/g, '');
@@ -109,10 +85,31 @@ const runClassify = () => {
     // 등록대장 단계에서 이미 고른 공문이면 그대로 반영
     const m = f.ext !== 'HWP' && matchShort(cleanTitle(f.name));
     if (m) [f.cls, f.why] = ['in', `등록대장에서 고른 공문${m.no ? ` (No. ${m.no})` : ''}`];
-    f.use = f.cls !== 'out';
+    f.use = f.cls !== 'out'; f.fixed = !!m || f.ext === 'HWP'; f.touched = false;
   });
-  UP.files.forEach(f => { const p = parentOf(f); if (p) { f.cls = 'attach'; f.use = p.use; } });
+  UP.files.forEach(f => { const p = parentOf(f); if (p) { f.cls = 'attach'; f.use = p.use; f.fixed = true; } });
 };
+const aiLine = () => UP.aiBusy ? '<p class="ai-note busy">AI가 제목을 한 번 더 확인하는 중…</p>' : UP.aiNote ? `<p class="ai-note">${esc(UP.aiNote)}</p>` : '';
+// AI로 제목 다시 분류: rows = [{cls, why, use, touched?}] · titleOf(row) → 제목
+// 등록대장에서 이미 고른 공문, 구형 HWP, 사용자가 직접 바꾼 줄은 건드리지 않음
+async function aiClassify(rows, titleOf) {
+  const target = rows.map((r, i) => ({ r, i })).filter(o => !o.r.touched && !o.r.fixed);
+  if (!target.length) return;
+  UP.aiBusy = true; render();
+  try {
+    const data = await aiCall('classify', { duty: UP.duty, school: S.profile.school || '', titles: target.map(o => ({ id: String(o.i), title: titleOf(o.r) })) });
+    let n = 0;
+    (data.items || []).forEach(it => {
+      const o = target.find(x => String(x.i) === String(it.id));
+      if (!o || o.r.touched || !['in', 'check', 'out'].includes(it.cls)) return;
+      o.r.cls = it.cls; o.r.why = `AI · ${String(it.why || '').slice(0, 40)}`; o.r.use = it.cls !== 'out'; n++;
+    });
+    rows.forEach(a => { if (a.cls === 'attach') { const p = parentOf(a); if (p) a.use = p.use; } });
+    UP.aiNote = n ? `AI(Gemini)가 제목 ${n}건을 다시 확인했어요` : '';
+  } catch (e) { UP.aiNote = e.code === 'off' ? '' : aiErrText(e).replace('분석했어요', '분류했어요'); }
+  UP.aiBusy = false;
+  if (S.view === 'upload') render();
+}
 
 async function addFiles(list) {
   const before = UP.files.length;
@@ -128,10 +125,13 @@ async function addFiles(list) {
         Object.values(z.files).forEach(e => {
           const nm = e.name.split('/').pop();
           if (e.dir || !nm || e.name.startsWith('__MACOSX') || nm.startsWith('.')) return;
-          if (OK_EXT.includes((nm.split('.').pop() || '').toUpperCase())) push(nm, { from: f.name });
+          if (OK_EXT.includes((nm.split('.').pop() || '').toUpperCase())) push(nm, { from: f.name, entry: e });
         });
       } catch { toast(`${f.name}을(를) 열 수 없어요`); }
-    } else if (OK_EXT.includes(ext)) push(f.name);
+    } else if (OK_EXT.includes(ext)) {
+      if (f.size > LIMIT.fileMB * 1048576) { toast(`${f.name}은(는) ${LIMIT.fileMB}MB가 넘어 뺐어요`); continue; }
+      push(f.name, { file: f });
+    }
   }
   if (UP.files.length > LIMIT.files) { UP.files.length = LIMIT.files; toast(`한 번에 ${LIMIT.files}개까지 올릴 수 있어요`); }
   else if (UP.files.length > before || dup) toast(`공문 ${UP.files.length - before}개를 추가했어요${dup ? ` · 이미 올린 ${dup}개는 건너뜀` : ''}`);
@@ -140,7 +140,7 @@ async function addFiles(list) {
 
 function viewUpload() {
   if (!UP.duty) UP.duty = S.tags.length ? (DUTIES[dutyOfWord(S.tags[S.tags.length - 1])]?.name || S.tags[S.tags.length - 1]) : '';
-  const steps = ['① 파일 선택', '② 관련 공문 고르기', '③ AI 분석', '④ 개인정보 확인', '⑤ 원문 대조·수정', '⑥ 확정'];
+  const steps = ['① 파일 선택', '② 관련 공문 고르기', '③ 글자 읽기', '④ 개인정보 확인', '⑤ AI 분석·수정', '⑥ 확정'];
   const head = `<span class="sticker">공문 올리기</span>
     <h1 style="margin-top:12px;font-size:clamp(28px,4vw,42px)">공문을 올리면 1년 지도가 그려져요</h1>
     <div class="steps">${steps.map((s, i) => `<span class="${i + 1 === UP.step ? 'on' : i + 1 < UP.step ? 'ok' : ''}">${s}</span>`).join('')}</div>`;
@@ -167,13 +167,13 @@ function viewUpload() {
           <li>목록 표를 <b>드래그해서 선택 → 복사(Ctrl+C)</b>해요. 페이지가 여러 개면 페이지마다 복사해서 아래에 <b>이어 붙여도</b> 돼요</li>
           <li>아래 칸에 <b>붙여넣기(Ctrl+V)</b> 하면, 이 업무 담당자가 처리할 공문만 골라 드려요</li>
         </ol>
-        <textarea class="input" id="paste" style="min-height:220px;font-size:13px;line-height:1.7" placeholder="12310	[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행	강혜주	이근희	2026-03-12
+        <textarea class="input" id="paste" style="min-height:220px;font-size:13px;line-height:1.7" placeholder="12310	[게시] (서울가재울초) 2026학년도 학교교육력제고 연구팀 카드뉴스 4호 발행	홍길동	김철수	2026-03-12
 12311	2026학년도 교원학습공동체 운영계획 제출 안내	…">${esc(UP.paste || '')}</textarea>
         <div class="row" style="margin-top:14px"><button class="btn sm" id="samplePaste">예시 목록 붙여넣기</button><span class="muted" style="font-size:12px">제목만 쓰이고, 담당자 이름 등은 저장하지 않아요</span><span class="grow"></span><button class="btn primary" id="parse">제목 분석하기</button></div>
       </div>` : `
       <div class="row" style="align-items:flex-end;margin-bottom:4px">
         <div class="grow"><p style="margin:0"><b>${L.length}건</b>의 제목 중 <b style="color:var(--green)">${sel.length}건</b>만 받으면 돼요.</p>
-        <p class="muted" style="margin:4px 0 0;font-size:14px">다른 학교 소식·다른 업무·연수 안내·홍보물은 뺐어요. 체크박스로 바로잡을 수 있어요.</p></div>
+        <p class="muted" style="margin:4px 0 0;font-size:14px">다른 학교 소식·다른 업무·연수 안내·홍보물은 뺐어요. 체크박스로 바로잡을 수 있어요.</p>${aiLine()}</div>
         <button class="btn sm" id="repaste">다시 붙여넣기</button>
       </div>
       <div class="cgroup"><div class="ghead"><b>받을 공문</b><span class="cnt-pill">${grp('in').length}</span><span class="muted">처리 요청이 있거나 작년에 실제로 한 업무 기록</span><span class="grow"></span>${allBtn('in')}</div>${grp('in').map(o => lrow(o.x, o.i)).join('') || '<div class="crow muted">없음</div>'}</div>
@@ -205,18 +205,19 @@ function viewUpload() {
         const rows = parseRegister($('#paste').value);
         if (!rows.length) return toast('공문 제목을 찾지 못했어요. 목록을 다시 복사해 주세요');
         UP.list = rows.map(r => { const [cls, why] = classify(r.title); return { ...r, cls, why, use: cls !== 'out' }; });
-        UP.showOut = false; render(); toast(`제목 ${rows.length}건을 분석했어요`);
+        UP.showOut = false; UP.aiNote = ''; render(); toast(`제목 ${rows.length}건을 분석했어요`);
+        aiClassify(UP.list, x => x.title);
       });
       $('#repaste')?.addEventListener('click', () => { UP.list = null; render(); });
       $('#toggleOut')?.addEventListener('click', () => { UP.showOut = !UP.showOut; render(); });
-      $$('[data-luse]').forEach(c => c.onchange = () => { UP.list[+c.dataset.luse].use = c.checked; render(); });
-      $$('[data-all]').forEach(b => b.onclick = () => { const g = grp(b.dataset.all), on = !g.every(o => o.x.use); g.forEach(o => o.x.use = on); render(); });
+      $$('[data-luse]').forEach(c => c.onchange = () => { Object.assign(UP.list[+c.dataset.luse], { use: c.checked, touched: true }); render(); });
+      $$('[data-all]').forEach(b => b.onclick = () => { const g = grp(b.dataset.all), on = !g.every(o => o.x.use); g.forEach(o => Object.assign(o.x, { use: on, touched: true })); render(); });
       $('#quick')?.addEventListener('click', () => {
         const k = ensureDuty();
         const tasks = sel.filter(x => x.m).map(x => ({
           id: 'q' + Math.random().toString(36).slice(2, 8), m: x.m, week: `${Math.min(4, Math.ceil(x.d / 7))}주`,
           title: x.title.replace(/^\[게시\]\s*/, ''), summary: '제목만으로 만든 카드예요. 공문을 올리면 마감일과 처리 순서가 채워져요.',
-          org: 'register', no: x.no || '-', date: x.date, verified: 1, evidence: x.title, tips: [], quick: true
+          org: 'register', no: x.no || '-', date: x.date, evidence: x.title, tips: [], quick: true
         }));
         const prev = ((S.uploads[k] || {}).tasks || []).filter(t => !tasks.some(n => n.title === t.title));
         S.uploads[k] = { name: DUTIES[k].name, tasks: [...prev, ...tasks] };
@@ -252,13 +253,13 @@ function viewUpload() {
       <p class="muted" style="font-size:12px;margin-top:10px">한 번에 최대 ${LIMIT.files}개 · 합계 ${LIMIT.totalMB}MB · 파일당 ${LIMIT.fileMB}MB</p>
       <input type="file" id="fi" multiple accept=".zip,.pdf,.odt,.hwpx,.hwp,.png,.jpg,.jpeg" hidden>
     </label>
-    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn sm" id="demo">${short.length ? '예시: 고른 공문을 받아온 ZIP으로 체험하기' : `예시 묶음(공문 ${DEMO_FILES.length}건)으로 체험하기`}</button></div>
+    <p class="muted" style="text-align:center;font-size:13px;margin:12px 0 0">파일은 <b>이 컴퓨터의 브라우저 안에서만</b> 읽어요. 서버에 올리지 않아요.</p>
     ${UP.files.length ? `
     <div class="box" style="margin-top:22px;padding:6px 0">
       <div class="row" style="padding:12px 20px"><b>올린 파일 ${UP.files.length}개</b>${zips.size ? `<span class="muted" style="font-size:13px">ZIP ${zips.size}개에서 풀린 파일 포함</span>` : ''}<span class="grow"></span><button class="btn sm" id="clear">모두 지우기</button></div>
       <div class="flist">${UP.files.map((f, i) => `<div class="frow"><span class="ext">${esc(f.ext)}</span><span class="grow fname">${f.kind === '첨부' ? '<span class="tag" style="margin-right:6px">첨부</span>' : ''}${esc(f.name)}${f.from ? `<small class="muted"> · ${esc(f.from)}</small>` : ''}</span><button class="xbtn" data-rmf="${i}" aria-label="삭제">✕</button></div>`).join('')}</div>
     </div>
-    <div class="row" style="margin-top:18px"><span class="muted" style="font-size:13px">다음 단계에서 AI가 한 번 더 확인해요</span><span class="grow"></span><button class="btn primary" id="go2">다음 · 관련 공문 고르기</button></div>` : ''}`;
+    <div class="row" style="margin-top:18px"><span class="muted" style="font-size:13px">다음 단계에서 제목으로 관련 공문을 골라요</span><span class="grow"></span><button class="btn primary" id="go2">다음 · 관련 공문 고르기</button></div>` : ''}`;
     const drop = $('#drop'), fi = $('#fi');
     fi.onchange = () => addFiles(fi.files);
     ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
@@ -267,22 +268,12 @@ function viewUpload() {
     $('#duty').oninput = e => UP.duty = e.target.value;
     $$('[data-mode]').forEach(b => b.onclick = () => { UP.mode = b.dataset.mode; render(); });
     $('#backList')?.addEventListener('click', () => { UP.mode = 'list'; render(); });
-    $('#demo').onclick = () => {
-      if (!UP.duty.trim()) UP.duty = '연구·혁신';
-      // 고른 목록이 있으면 그 공문(+첨부)만 받아온 것처럼, 없으면 전체 예시 묶음
-      const pick = DEMO_FILES.filter(([name]) => {
-        if (!short.length) return true;
-        const f = mkFile(name);
-        return f.kind === '첨부' ? DEMO_FILES.some(([n2]) => { const p = mkFile(n2); return p.kind === '본문' && p.docNo === f.docNo && matchShort(cleanTitle(n2)); }) : !!matchShort(cleanTitle(name));
-      });
-      UP.files = pick.map(([name, lvl, meta]) => mkFile(name, { lvl: lvl || '공개', meta, from: '공문_일괄다운로드_1.zip' }));
-      render();
-    };
     $('#clear')?.addEventListener('click', () => { UP.files = []; render(); });
     $$('[data-rmf]').forEach(b => b.onclick = () => { UP.files.splice(+b.dataset.rmf, 1); render(); });
     $('#go2')?.addEventListener('click', () => {
       if (!UP.duty.trim()) return toast('어떤 업무의 공문인지 적어주세요');
-      runClassify(); UP.showOut = false; UP.step = 2; render();
+      runClassify(); UP.showOut = false; UP.aiNote = ''; UP.step = 2; render();
+      aiClassify(UP.files, f => cleanTitle(f.name));
     });
   }
 
@@ -300,8 +291,8 @@ function viewUpload() {
     A.innerHTML = head + `
     <div class="row" style="align-items:flex-start;gap:20px">
       <div class="grow" style="min-width:300px">
-        <p style="margin:0 0 6px">AI가 공문 <b>${UP.files.filter(f => f.cls !== 'attach').length}건</b>을 읽고 <b>이 업무 담당자가 처리해야 할 공문</b>만 골랐어요.</p>
-        <p class="muted" style="margin:0;font-size:14px">다른 학교 소식, 개인 신청 연수, 홍보물처럼 처리할 일이 없는 공문은 자동으로 뺐어요. 잘못 분류된 건 체크박스로 바로잡아 주세요.</p>
+        <p style="margin:0 0 6px">공문 <b>${UP.files.filter(f => f.cls !== 'attach').length}건</b>의 제목을 보고 <b>이 업무 담당자가 처리해야 할 공문</b>을 골랐어요.</p>
+        <p class="muted" style="margin:0;font-size:14px">다른 학교 소식, 개인 신청 연수, 홍보물처럼 처리할 일이 없는 공문은 뺐어요. 잘못 분류된 건 체크박스로 바로잡아 주세요.</p>${aiLine()}
       </div>
       ${S.profile.school ? `<span class="tag">우리 학교 · ${esc(S.profile.school)}</span>` : `<div class="field" style="min-width:240px"><label>우리 학교 이름 (다른 학교 공문 구분용)</label><input class="input" id="school" placeholder="예: 한빛중학교"></div>`}
     </div>
@@ -315,8 +306,8 @@ function viewUpload() {
       <p><b>공개</b> 공문으로 만든 업무 카드는 이름·학교 없이 <b>내년에 같은 업무를 맡을 다른 선생님에게도</b> 보여요. <b>부분공개·비공개</b> 공문은 <b>내 로드맵에만</b> 쓰이고 다른 사람에게 보이지 않아요. 공문 오른쪽 위나 맨 아래에 찍힌 공개구분 그대로 고르면 돼요.${S.consent.share ? '' : ' (지금은 공유 동의를 하지 않아 모두 나만 봐요)'}</p>
     </div>
     <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go3" ${used ? '' : 'disabled'}>선택한 ${used}건 분석하기</button></div>`;
-    $$('[data-fall]').forEach(b => b.onclick = () => { const g = grp(b.dataset.fall).filter(f => f.ext !== 'HWP'), on = !g.every(f => f.use); g.forEach(f => { UP.files[f.i].use = on; UP.files.forEach(a => { if (parentOf(a) === UP.files[f.i]) a.use = on; }); }); render(); });
-    $$('[data-use]').forEach(c => c.onchange = () => { const f = UP.files[+c.dataset.use]; f.use = c.checked; UP.files.forEach(a => { if (parentOf(a) === f) a.use = f.use; }); render(); });
+    $$('[data-fall]').forEach(b => b.onclick = () => { const g = grp(b.dataset.fall).filter(f => f.ext !== 'HWP'), on = !g.every(f => f.use); g.forEach(f => { Object.assign(UP.files[f.i], { use: on, touched: true }); UP.files.forEach(a => { if (parentOf(a) === UP.files[f.i]) a.use = on; }); }); render(); });
+    $$('[data-use]').forEach(c => c.onchange = () => { const f = UP.files[+c.dataset.use]; f.use = c.checked; f.touched = true; UP.files.forEach(a => { if (parentOf(a) === f) a.use = f.use; }); render(); });
     $$('[data-lvl]').forEach(b => b.onclick = () => { UP.files[+b.dataset.lvl].lvl = b.dataset.v; render(); });
     $('#toggleOut')?.addEventListener('click', () => { UP.showOut = !UP.showOut; render(); });
     $('#school')?.addEventListener('change', e => { S.profile.school = e.target.value.trim(); save(); runClassify(); render(); toast('우리 학교 이름을 저장하고 다시 분류했어요'); });
@@ -325,143 +316,217 @@ function viewUpload() {
   }
 
   if (UP.step === 3) {
-    const n = UP.files.filter(f => f.use && f.cls !== 'attach').length, na = UP.files.filter(f => f.use && f.cls === 'attach').length;
-    const ps = [['텍스트 추출', `공문 ${n}건${na ? ` + 첨부 ${na}개` : ''} · PDF · ODT · HWPX · 이미지 OCR`], ['개인정보 자동 마스킹', '이름 · 전화번호 · 이메일 · 주민번호'], ['업무·시기 구조화', '공문번호 · 업무명 · 수행 시기 · 마감일 · 근거 문장'], ['로드맵 초안 생성', '월별 카드로 배치']];
-    A.innerHTML = head + `<div class="pipeline">${ps.map((p, i) => `<div class="box pstep" id="ps${i}"><span class="ico">${i + 1}</span><div><b>${p[0]}</b><div class="muted" style="font-size:13px">${p[1]}</div></div></div>`).join('')}</div>`;
-    let i = 0;
-    const tick = () => {
-      if (S.view !== 'upload' || UP.step !== 3) return;
-      if (i > 0) { $('#ps' + (i - 1)).className = 'box pstep ok'; $('#ps' + (i - 1) + ' .ico').textContent = '✓'; }
-      if (i === ps.length) { buildDocs(); UP.step = 4; setTimeout(render, 400); return; }
-      $('#ps' + i).className = 'box pstep run'; i++; setTimeout(tick, 650);
-    };
-    tick();
+    const list = UP.files.filter(f => f.use && f.cls !== 'attach' && f.ext !== 'HWP');
+    UP.rd = UP.rd && UP.rd.length === list.length ? UP.rd : list.map(() => '기다리는 중');
+    A.innerHTML = head + `
+    <p>공문 <b>${list.length}건</b>의 글자를 <b>이 브라우저 안에서</b> 읽고, 이름·전화번호·이메일·주민번호를 가리고 있어요.</p>
+    <div class="box" style="padding:6px 0"><div class="flist">${list.map((f, i) => `<div class="frow" id="rd${i}"><span class="ext">${esc(f.ext)}</span><span class="grow fname">${esc(cleanTitle(f.name))}</span><span class="rd-st muted">${esc(UP.rd[i])}</span></div>`).join('')}</div></div>
+    <p class="muted" style="font-size:13px">스캔한 PDF나 이미지는 글자 인식(OCR)을 하느라 한 건에 10초쯤 걸려요. 처음 한 번은 한국어 데이터(약 10MB)를 내려받아요.</p>
+    <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button></div>`;
+    $('#back').onclick = () => { UP.readRun = (UP.readRun || 0) + 1; UP.reading = false; UP.rd = null; UP.step = 2; render(); };
+    readDocs(list);
   }
 
   if (UP.step === 4) {
+    const nP = UP.docs.reduce((a, d) => a + d.nPii, 0);
     A.innerHTML = head + `
-    <p>AI가 읽은 글자와 가린 개인정보예요. <b>진한 칸</b>이 가려진 부분이에요. 빠졌거나 잘못 가린 곳은 직접 고쳐주세요. <span class="muted">(글자를 드래그해서 선택한 뒤 ‘선택 영역 가리기’)</span></p>
+    <p>읽은 글자와 자동으로 가린 개인정보 <b>${nP}곳</b>이에요. <b>진한 칸</b>이 가려진 부분이에요. 빠진 곳은 글자를 드래그한 뒤 <b>‘선택 영역 가리기’</b>를 눌러 주세요.</p>
+    <p class="muted" style="font-size:14px;margin-top:0">다음 단계에서 <b>가려진 글자만</b> AI(Gemini)에 보내 할 일과 마감일을 찾아요. 원본 파일은 보내지 않아요.</p>
     ${UP.docs.map((d, i) => `<div class="box" style="padding:16px 18px;margin:14px 0">
-      <div class="row" style="margin-bottom:10px"><span class="ext">${esc(d.ext)}</span><b class="grow">${esc(d.title)}</b>${IMG_EXT.includes(d.ext) ? '<span class="tag" style="background:var(--gold-l);color:#8a6a2f">글자 인식이 불확실한 곳 1군데</span>' : ''}<button class="btn sm" data-mask="${i}">선택 영역 가리기</button></div>
-      <div class="doctext" contenteditable="true" data-doctext="${i}" style="max-height:240px">${d.html}</div></div>`).join('')}
-    <div class="row"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go5">확인 완료, 원문 대조하기</button></div>`;
+      <div class="row" style="margin-bottom:10px"><span class="ext">${esc(d.ext)}</span><b class="grow">${esc(d.title)}</b>
+        ${d.ocr ? `<span class="tag" style="background:var(--gold-l);color:#8a6a2f">이미지 글자 인식${d.conf != null ? ` · 정확도 약 ${d.conf}%` : ''}</span>` : ''}
+        ${d.lvlAuto ? `<span class="tag">공개구분 · ${esc(d.lvl)}</span>` : ''}
+        <button class="btn sm" data-mask="${i}" ${d.text ? '' : 'disabled'}>선택 영역 가리기</button></div>
+      ${d.text ? `<div class="doctext" contenteditable="true" data-doctext="${i}" style="max-height:240px">${d.html}</div>` : `<div class="warn">${esc(d.err || '글자를 찾지 못했어요')} · 이 공문은 제목으로만 카드를 만들어요</div>`}</div>`).join('')}
+    <div class="row"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go5">확인 완료 · 할 일 찾기</button></div>`;
     $$('[data-mask]').forEach(b => b.onmousedown = e => {
       e.preventDefault();
       const s = window.getSelection(); if (!s.rangeCount || s.isCollapsed) return toast('가릴 글자를 먼저 드래그해 주세요');
       const r = s.getRangeAt(0); const mk = document.createElement('mark'); mk.className = 'pii'; mk.textContent = '*'.repeat(Math.min(r.toString().length, 8));
       r.deleteContents(); r.insertNode(mk); s.removeAllRanges(); toast('가렸어요');
     });
-    $('#back').onclick = () => { UP.step = 2; render(); };
-    $('#go5').onclick = () => { $$('[data-doctext]').forEach(el => UP.docs[+el.dataset.doctext].html = el.innerHTML); UP.step = 5; render(); };
+    $('#back').onclick = () => { UP.rd = null; UP.step = 2; render(); };
+    $('#go5').onclick = async () => {
+      $$('[data-doctext]').forEach(el => { const d = UP.docs[+el.dataset.doctext]; d.html = el.innerHTML; d.text = el.innerText; });
+      const b = $('#go5'); b.disabled = true; b.textContent = (await aiReady()) ? 'AI가 공문을 읽는 중… (공문이 많으면 1분쯤 걸려요)' : '할 일을 찾는 중…';
+      await analyzeDocs();
+      if (S.view === 'upload' && UP.step === 4) { UP.step = 5; render(); }
+    };
   }
 
   if (UP.step === 5) {
-    const cards = UP.docs.flatMap((d, di) => d.cards.map((c, ci) => ({ ...c, di, ci })));
+    const d0 = UP.docs[UP.sel] || UP.docs[0];
+    const nCards = UP.docs.reduce((a, d) => a + d.cards.length, 0);
+    const card = (c, di, ci) => `
+      <div class="box xcard" data-x="${di}|${ci}">
+        <button class="tool del res-x" data-cdel="${di}|${ci}" title="이 카드 빼기" aria-label="이 카드 빼기">✕</button>
+        <label class="flabel">업무명 <span>로드맵 카드 제목</span></label>
+        <input class="input" data-f="title" value="${esc(c.title)}" placeholder="예: 운영계획 제출">
+        <div class="grid2">
+          <div><label class="flabel">로드맵에 놓일 달 <span>1년 지도의 위치</span></label>
+            <select class="input" data-f="m">${[...Array(12)].map((_, i) => `<option value="${i + 1}" ${c.m === i + 1 ? 'selected' : ''}>${i + 1}월</option>`).join('')}</select></div>
+          <div><label class="flabel">마감일 <span>공문에 적힌 기한</span></label>
+            <input type="date" class="input" data-f="due" value="${c.due || ''}"></div>
+        </div>
+        <label class="flabel">처리 순서 <span>이 업무를 하는 단계</span></label>
+        <input class="input" data-f="summary" value="${esc(c.summary)}" placeholder="예: 계획서 작성 → 내부결재 → 업무관리시스템 제출">
+        ${c.ev ? `<div class="ev-line"><b>근거</b> ${esc(c.ev)}</div>` : ''}
+        ${c.warn ? `<div class="warn">${esc(c.warn)}</div>` : ''}
+      </div>`;
     A.innerHTML = head + `
-    <p style="margin-bottom:4px">왼쪽은 공문 원문, 오른쪽은 AI가 만든 업무 카드예요. 카드를 누르면 근거가 된 문장이 왼쪽에 표시돼요.</p>
+    <p style="margin-bottom:4px">왼쪽은 읽은 공문, 오른쪽은 ${UP.docs.some(d => d.via === 'ai') ? 'AI가' : '규칙으로'} 찾은 할 일 카드예요. 카드를 누르면 근거 문장이 왼쪽에 표시돼요.</p>
     <p class="muted" style="margin:0;font-size:14px"><b>참고용 날짜를 마감일로 착각</b>하지 않았는지 꼭 확인해 주세요.</p>
+    ${UP.anaErr ? `<p class="ai-note warn-note">${esc(UP.anaErr)}</p>` : ''}
     <div class="split" style="margin-top:18px">
       <div style="position:sticky;top:90px">
         <div class="row" style="margin-bottom:8px;gap:6px">${UP.docs.map((d, i) => `<span class="chip ${UP.sel === i ? 'on' : ''}" data-tab="${i}">${i + 1}. ${esc(d.short)}</span>`).join('')}</div>
-        <div class="doctext" id="orig">${UP.docs[UP.sel].html}</div>
+        <div class="doctext" id="orig">${d0.text ? d0.html : esc(d0.err || '글자를 읽지 못한 공문이에요')}</div>
       </div>
-      <div>${cards.map(c => `
-        <div class="box xcard" data-x="${c.di}|${c.ci}">
-          <div class="row" style="gap:6px"><span class="tag">${c.di + 1}. ${esc(UP.docs[c.di].docNo)}</span><span class="tag" style="background:${UP.docs[c.di].lvl === '공개' ? 'var(--mint-2)' : 'var(--coral)'}">${UP.docs[c.di].lvl}</span></div>
-          <label class="flabel">업무명 <span>로드맵 카드 제목</span></label>
-          <input class="input" data-f="title" value="${esc(c.title)}">
-          <div class="grid2">
-            <div><label class="flabel">로드맵에 놓일 달 <span>1년 지도의 위치</span></label>
-              <select class="input" data-f="m">${[...Array(12)].map((_, i) => `<option value="${i + 1}" ${c.m === i + 1 ? 'selected' : ''}>${i + 1}월</option>`).join('')}</select></div>
-            <div><label class="flabel">마감일 <span>공문에 적힌 제출 기한</span></label>
-              <input class="input" data-f="due" value="${esc(c.due)}"></div>
-          </div>
-          <label class="flabel">처리 순서 <span>이 업무를 하는 단계 요약</span></label>
-          <input class="input" data-f="summary" value="${esc(c.summary)}">
-          ${c.warn ? `<div class="warn">${esc(c.warn)}</div>` : ''}
+      <div>${UP.docs.map((d, di) => `
+        <div class="doc-group">
+          <div class="row" style="gap:6px;margin:6px 0 8px"><b style="font-size:15px">${di + 1}. ${esc(d.short)}</b><span class="tag">${d.via === 'ai' ? 'AI 분석' : '규칙 분석'}</span><span class="tag" style="background:${d.lvl === '공개' ? 'var(--mint-2)' : 'var(--coral)'}">${esc(d.lvl)}</span><span class="grow"></span><button class="btn sm" data-addc="${di}">＋ 카드</button></div>
+          ${d.cards.length ? d.cards.map((c, ci) => card(c, di, ci)).join('') : '<div class="box muted" style="padding:14px;margin-bottom:14px;font-size:14px">이 공문에서는 처리할 일을 찾지 못했어요. 필요하면 ＋ 카드로 추가하세요</div>'}
         </div>`).join('')}</div>
     </div>
-    <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go6">로드맵 확정</button></div>`;
-    const flash = () => { const mk = $('#orig mark.ev'); if (!mk) return; mk.scrollIntoView({ block: 'center', behavior: 'smooth' }); mk.classList.add('flash'); setTimeout(() => mk.classList.remove('flash'), 900); };
+    <div class="row" style="margin-top:18px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="go6" ${nCards ? '' : 'disabled'}>로드맵 확정</button></div>`;
+    const flash = ci => { const mk = $(`#orig mark.ev[data-ev="${ci}"]`) || $('#orig mark.ev'); if (!mk) return; mk.scrollIntoView({ block: 'center', behavior: 'smooth' }); mk.classList.add('flash'); setTimeout(() => mk.classList.remove('flash'), 900); };
     $$('[data-tab]').forEach(b => b.onclick = () => { UP.sel = +b.dataset.tab; render(); });
-    $$('[data-x]').forEach(card => {
-      const [di, ci] = card.dataset.x.split('|').map(Number);
-      card.onclick = e => {
-        if (e.target.closest('input,select')) return;
-        if (UP.sel !== di) { UP.sel = di; render(); $(`[data-x="${di}|${ci}"]`).classList.add('sel'); setTimeout(flash, 50); return; }
-        $$('.xcard').forEach(x => x.classList.toggle('sel', x === card)); flash();
+    $$('[data-x]').forEach(el => {
+      const [di, ci] = el.dataset.x.split('|').map(Number), c = UP.docs[di].cards[ci];
+      el.onclick = e => {
+        if (e.target.closest('input,select,button')) return;
+        if (UP.sel !== di) { UP.sel = di; render(); $(`[data-x="${di}|${ci}"]`)?.classList.add('sel'); setTimeout(() => flash(ci), 50); return; }
+        $$('.xcard').forEach(x => x.classList.toggle('sel', x === el)); flash(ci);
       };
-      $$('[data-f]', card).forEach(inp => inp.onchange = () => { UP.docs[di].cards[ci][inp.dataset.f] = inp.dataset.f === 'm' ? +inp.value : inp.value; });
+      $$('[data-f]', el).forEach(inp => inp.onchange = () => {
+        const f = inp.dataset.f;
+        if (f === 'm') c.m = +inp.value;
+        else if (f === 'due') { c.due = inp.value; if (c.due) { c.m = +c.due.slice(5, 7); c.week = weekOf(c.due); } render(); }
+        else c[f] = inp.value;
+      });
+    });
+    $$('[data-cdel]').forEach(b => b.onclick = () => {
+      const [di, ci] = b.dataset.cdel.split('|').map(Number), d = UP.docs[di], c = d.cards[ci];
+      d.cards.splice(ci, 1); render(); toast('카드를 뺐어요', () => { d.cards.splice(ci, 0, c); render(); });
+    });
+    $$('[data-addc]').forEach(b => b.onclick = () => {
+      const d = UP.docs[+b.dataset.addc];
+      d.cards.push({ title: '', m: TODAY.getMonth() + 1, due: '', week: '2~3주', summary: '', ev: '', warn: '' }); render();
+      $(`[data-x="${b.dataset.addc}|${d.cards.length - 1}"] [data-f="title"]`)?.focus();
     });
     $('#back').onclick = () => { UP.step = 4; render(); };
-    $('#go6').onclick = () => { UP.step = 6; render(); };
+    $('#go6').onclick = () => {
+      if (UP.docs.some(d => d.cards.some(c => !c.title.trim()))) return toast('업무명이 비어 있는 카드가 있어요. 채우거나 ✕로 빼주세요');
+      UP.step = 6; render();
+    };
   }
 
   if (UP.step === 6) {
-    const pub = UP.docs.filter(d => d.lvl === '공개'), priv = UP.docs.filter(d => d.lvl !== '공개');
+    const pub = UP.docs.filter(d => d.lvl === '공개' && d.cards.length), priv = UP.docs.filter(d => d.lvl !== '공개' && d.cards.length);
     const n = UP.docs.reduce((a, d) => a + d.cards.length, 0);
     const skipped = UP.files.filter(f => !f.use && f.cls !== 'attach').length;
+    const future = UP.docs.flatMap(d => d.cards).filter(c => c.due && dday(c.due) >= 0);
+    const usedAi = UP.docs.some(d => d.via === 'ai');
+    if (UP.toDl == null) UP.toDl = true;
     A.innerHTML = head + `
     <div class="box" style="padding:30px;max-width:680px;margin:0 auto">
       <h2>거의 다 됐어요</h2>
       <p>업무 카드 <b>${n}개</b>로 ‘${esc(UP.duty)}’ 로드맵을 만들어요.${skipped ? ` <span class="muted">(처리할 일이 없는 공문 ${skipped}건은 제외)</span>` : ''}</p>
-      <div class="sumrow" style="background:var(--mint-2)"><b>다른 선생님과 공유</b><span>공개 공문 ${pub.length}건 → ${S.consent.share ? `업무 카드 ${pub.reduce((a, d) => a + d.cards.length, 0)}개가 이름·학교 없이 공유돼요` : '공유 동의를 하지 않아 공유하지 않아요'}</span></div>
+      <div class="sumrow" style="background:var(--mint-2)"><b>다른 선생님과 공유</b><span>공개 공문 ${pub.length}건 → ${!S.consent.share ? '공유 동의를 하지 않아 공유하지 않아요' : window.cloudUser && window.cloudUser() ? `업무 카드 ${pub.reduce((a, d) => a + d.cards.length, 0)}개가 이름·학교명을 지우고 공유돼요` : '로그인하지 않아 공유하지 않아요'}</span></div>
       <div class="sumrow" style="background:var(--gold-l)"><b>나만 보기</b><span>부분공개·비공개 공문 ${priv.length}건 → 내 로드맵에만 쓰여요</span></div>
-      <div class="sumrow" style="background:var(--cream)"><b>올린 원본 파일</b><span>업무 카드를 만든 뒤에는 원본 파일(PDF·ODT·HWPX·이미지)이 필요 없어요. 기본으로 <b>30일 동안 보관</b>해 ‘원문 대조’에 쓰고 그 뒤 서버에서 자동으로 지워요. <b>업무 카드와 로드맵은 그대로 남아요.</b></span></div>
-      <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0 20px;font-size:14px"><input type="checkbox" id="delNow" style="width:18px;height:18px;accent-color:var(--green);margin-top:2px"><span>원본 파일을 30일 기다리지 않고 <b>지금 바로 서버에서 지우기</b><br><span class="muted" style="font-size:13px">지우면 로드맵 카드의 ‘원문 대조’에서 원문을 다시 볼 수 없어요</span></span></label>
-      <div class="row"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="confirm">확정하고 지도 보기</button></div>
+      <div class="sumrow" style="background:var(--cream)"><b>올린 원본 파일</b><span>원본 파일은 <b>이 컴퓨터의 브라우저 안에서만</b> 읽었고, 어디에도 올리지 않았어요. 창을 닫으면 사라지고 <b>업무 카드와 로드맵만 남아요.</b></span></div>
+      ${usedAi ? '<div class="sumrow" style="background:var(--sky,#e8f1fb)"><b>AI 분석</b><span>개인정보를 가린 글자만 Gemini에 보내 할 일과 마감일을 찾았어요.</span></div>' : ''}
+      ${future.length ? `<label class="row" style="gap:8px;margin:14px 0 0;font-size:15px;cursor:pointer"><input type="checkbox" id="toDl" ${UP.toDl ? 'checked' : ''}> 앞으로 남은 마감 <b>${future.length}건</b>을 ‘내 마감’에도 넣기</label>` : ''}
+      <div class="row" style="margin-top:20px"><button class="btn" id="back">← 이전</button><span class="grow"></span><button class="btn primary" id="confirm">확정하고 지도 보기</button></div>
     </div>`;
+    $('#toDl')?.addEventListener('change', e => UP.toDl = e.target.checked);
     $('#back').onclick = () => { UP.step = 5; render(); };
     $('#confirm').onclick = () => {
-      const delNow = $('#delNow').checked;
-      let k = Object.keys(DUTIES).find(k => DUTIES[k].name === UP.duty) || dutyOfWord(UP.duty);
-      if (!k) { k = 'u_' + Date.now(); DUTIES[k] = { name: UP.duty, emoji: '', aliases: [UP.duty], related: [], tasks: [] }; ALL_KW.push(UP.duty); }
+      const k = ensureDuty();
+      const sum = c => [c.summary.trim(), c.due ? `마감 ${fmtDue(c.due)}` : ''].filter(Boolean).join(' · ') || '공문을 확인해 처리해 주세요';
       // 같은 공문으로 만든 ‘제목 기반’ 카드는 자세한 카드로 교체
       const same = t => UP.docs.some(d => { const a = normT(d.title), b = normT(t.title); return a.includes(b) || b.includes(a); });
-      const prev = ((S.uploads[k] || {}).tasks || []).filter(t => !(t.quick && same(t)));
       const tasks = UP.docs.flatMap(d => d.cards.map(c => ({
-        id: 'u' + Math.random().toString(36).slice(2, 8), m: c.m, week: c.week, title: c.title, summary: `${c.summary} · 마감 ${c.due}`,
-        org: 'upload', docNo: d.docNo, date: d.date, verified: 1, evidence: c.ev, tips: []
+        id: 'u' + Math.random().toString(36).slice(2, 8), m: c.m, week: c.week, title: c.title.trim(), summary: sum(c),
+        org: 'upload', docNo: d.docNo, date: d.date, evidence: c.ev, tips: []
       })));
+      const prev = ((S.uploads[k] || {}).tasks || []).filter(t => !(t.quick && same(t)));
       S.uploads[k] = { name: DUTIES[k].name, tasks: [...prev, ...tasks] };
-      delete S.mine[k];
+      // 내가 고친 지도가 있으면 지우지 않고 새 카드를 덧붙임
+      if (S.mine[k]) S.mine[k] = [...S.mine[k].filter(t => !(t.quick && same(t))), ...tasks.map(t => ({ ...t }))];
+      if (UP.toDl) future.forEach(c => S.deadlines.push({ id: 'd' + Math.random().toString(36).slice(2, 8), title: c.title.trim(), date: c.due, time: '', src: '공문' }));
       if (!S.tags.some(t => dutyOfWord(t) === k)) S.tags.push(DUTIES[k].aliases[0]);
       S.month = tasks[0]?.m || null; S.edit = false;
-      const docsNow = UP.docs;
+      const docsNow = UP.docs, nDl = UP.toDl ? future.length : 0;
       UP = { step: 1, files: [], duty: '', docs: [], sel: 0, showOut: false };
       // 공개 공문으로 만든 카드만, 공유에 동의했고 로그인했을 때 다른 선생님과 공유
-      const pub = S.consent.share ? docsNow.filter(d => d.lvl === '공개').flatMap(d => d.cards.map(c => ({ title: c.title, m: c.m, week: c.week, summary: `${c.summary} · 마감 ${c.due}`, docNo: d.docNo, date: d.date, evidence: c.ev }))) : [];
-      save(); go('roadmap'); toast(delNow ? '로드맵을 만들고 원본 파일은 지웠어요' : '로드맵을 만들었어요');
-      if (pub.length && window.cloudShareCards && window.cloudUser && window.cloudUser()) window.cloudShareCards(DUTIES[k].name, pub).then(n => n && toast(`공개 공문 카드 ${n}개를 다음 담당자들과 공유했어요`));
+      const pubCards = S.consent.share ? docsNow.filter(d => d.lvl === '공개').flatMap(d => d.cards.map(c => ({ title: c.title, m: c.m, week: c.week, summary: sum(c), docNo: d.docNo, date: d.date, evidence: c.ev }))) : [];
+      save(); go('roadmap'); toast(`로드맵을 만들었어요${nDl ? ` · 마감 ${nDl}건은 ‘내 마감’에도 넣었어요` : ''}`);
+      if (pubCards.length && window.cloudShareCards && window.cloudUser && window.cloudUser()) window.cloudShareCards(DUTIES[k].name, pubCards).then(n => n && toast(`공개 공문 카드 ${n}개를 다음 담당자들과 공유했어요`));
     };
   }
 }
 
-function buildDocs() {
-  UP.docs = UP.files.filter(f => f.use && f.ext !== 'HWP' && f.cls !== 'attach').map((f, i) => {
-    const tp = f.meta || DOC_TPL[i % DOC_TPL.length];
-    const title = cleanTitle(f.name), d = UP.duty;
-    const docNo = f.docNo ? `${S.profile.office} ${f.docNo}` : `${S.profile.office} 교육지원과-${tp.no}`;
-    const task = title.replace(/^20\d\d(학년도)?\s*/, '').replace(/\s*\((희망교 대상|해당교|내부결재)\)/, '').replace(/\s*(안내|요청|알림)$/, '');
-    const html = `수신  수신자 참조
-(경유)
-제목  ${esc(title)}
+// ③ 고른 공문의 글자를 차례로 읽고 개인정보를 가림 (첨부파일 글자도 앞부분만 덧붙임 · 기한이 붙임에 적힌 공문이 있어서)
+async function readDocs(list) {
+  if (UP.reading) return;
+  const run = UP.readRun = (UP.readRun || 0) + 1;
+  UP.reading = true; UP.rd = list.map(() => '기다리는 중');
+  const paint = i => { const el = $(`#rd${i} .rd-st`); if (el) el.textContent = UP.rd[i]; };
+  const docs = [];
+  for (let i = 0; i < list.length; i++) {
+    if (run !== UP.readRun) return;
+    const f = list[i]; UP.rd[i] = '읽는 중…'; paint(i);
+    let r = { text: '' }, err = '';
+    try { r = await extractText(f); } catch (e) { console.error(e); err = e.message || '읽지 못했어요'; }
+    let body = (r.text || '').trim();
+    for (const a of UP.files.filter(a => a.cls === 'attach' && a.use && parentOf(a) === f && ['PDF', 'HWPX', 'ODT'].includes(a.ext))) {
+      try { const t = (await extractText(a)).text.trim(); if (t) body += `\n\n[붙임] ${cleanTitle(a.name)}\n${t.slice(0, 3000)}`; } catch { /* 첨부는 못 읽어도 넘어감 */ }
+    }
+    if (run !== UP.readRun) return;
+    if (!body && !err) err = '글자가 없는 파일이에요';
+    const meta = docMeta(body), mk = maskPII(body), title = cleanTitle(f.name);
+    docs.push({
+      title, short: title.length > 12 ? title.slice(0, 11) + '…' : title, ext: f.ext,
+      lvl: meta.lvl || f.lvl, lvlAuto: !!meta.lvl, docNo: meta.docNo || f.docNo || '', date: meta.date, year: meta.year,
+      html: mk.html, text: mk.text, nPii: mk.n, ocr: !!r.ocr, conf: r.conf ?? null, err, cards: [], via: ''
+    });
+    UP.rd[i] = err ? `읽지 못함 · ${err}` : `${body.length.toLocaleString()}자 · 개인정보 ${mk.n}곳 가림`; paint(i);
+  }
+  UP.docs = docs; UP.sel = 0; UP.reading = false; UP.rd = null;
+  if (S.view === 'upload' && UP.step === 3) { UP.step = 4; render(); }
+}
 
-1. 관련: ${esc(S.profile.sido)}교육청 ${esc(d)} 기본계획(2026.02.10.)
-2. 2025학년도 운영 결과(2025. 12. 26. 보고)를 바탕으로 2026학년도 업무를 다음과 같이 안내합니다.
-3. <mark class="ev">${esc(tp.ev)}</mark>
-4. 문의: 장학사 <mark class="pii">김**</mark> (☎ <mark class="pii">0**-***-****</mark>, <mark class="pii">*****@korea.kr</mark>)
-
-붙임  1. 서식 1부.  끝.
-
-${esc(S.profile.office)}교육장
-시행 ${esc(docNo)} (${tp.dt})  공개구분: ${f.lvl}`;
-    return {
-      file: f.name, title, short: title.length > 12 ? title.slice(0, 11) + '…' : title, ext: f.ext, lvl: f.lvl, docNo, date: tp.dt, html,
-      cards: [{ title: task, m: tp.m, week: tp.week, due: tp.due, summary: tp.sum, ev: tp.ev, warn: tp.warn }]
-    };
+// ④→⑤ 가린 글자를 AI에 보내 할 일·마감일 찾기. 6건·4만 자씩 묶어 보내고, 실패하면 규칙으로
+async function analyzeDocs() {
+  const docs = UP.docs;
+  docs.forEach(d => { d.cards = []; d.via = ''; d.html = d.html.replace(/<mark class="ev"[^>]*>([\s\S]*?)<\/mark>/g, '$1'); });
+  const batches = []; let cur = [], len = 0;
+  docs.filter(d => d.text.trim()).forEach(d => {
+    const n = Math.min(d.text.length, 15000);
+    if (cur.length && (cur.length >= 6 || len + n > 40000)) { batches.push(cur); cur = []; len = 0; }
+    cur.push(d); len += n;
   });
-  UP.sel = 0;
+  if (cur.length) batches.push(cur);
+  let aiErr = null;
+  for (const bt of batches) {
+    try {
+      const data = await aiCall('docs', { duty: UP.duty, docs: bt.map(d => ({ id: String(docs.indexOf(d)), title: d.title, text: d.text.slice(0, 15000) })) }, 58000);
+      (data.docs || []).forEach(x => { const d = docs[+x.id]; if (!d || !bt.includes(d)) return; d.cards = (x.tasks || []).map(aiTaskToCard).filter(c => c.title); d.via = 'ai'; });
+    } catch (e) { aiErr = e; if (e.code === 'off' || e.code === 'key') break; }
+  }
+  docs.forEach(d => { if (!d.via) { d.cards = ruleDocTasks(d); d.via = 'rule'; } });
+  UP.anaErr = aiErr ? aiErrText(aiErr) : '';
+  docs.forEach(d => d.cards.forEach((c, ci) => { if (c.ev) d.html = markEv(d.html, c.ev, ci); }));
+}
+// 근거 문장을 원문에서 찾아 형광펜 표시 (그대로 없으면 앞 25자로 찾음)
+function markEv(html, ev, ci) {
+  const e = esc(ev.trim()); if (!e) return html;
+  for (const key of [e, e.slice(0, 25)]) {
+    const at = key.length >= 8 ? html.indexOf(key) : -1;
+    if (at >= 0 && !/<[^>]*$/.test(html.slice(0, at))) return html.slice(0, at) + `<mark class="ev" data-ev="${ci}">${key}</mark>` + html.slice(at + key.length);
+  }
+  return html;
 }
 
 /* ================= 4. 메시지 → 캘린더 ================= */
@@ -568,7 +633,7 @@ document.addEventListener('paste', e => {
   e.preventDefault(); addMsgImages(files);
 });
 
-// 프로토타입용 규칙 기반 추출 (실제 버전은 LLM이 담당)
+// 규칙 기반 추출 (AI에 연결할 수 없을 때 쓰는 예비 분석)
 //  - 동사가 있는 요청 문장, 또는 날짜가 적힌 줄(목록 · "항목 : 날짜")을 할 일로 봄
 //  - 날짜: 12월 2일 · 12/2 · 11.28. · 12. 2.(수) · 오늘/내일/모레 · 이번 주 금요일
 //  - 시간: 저녁 6시 · 오후 3시 30분 · 14:00 · 저녁(→18시)
@@ -654,7 +719,7 @@ function viewMessage() {
   $('#app').innerHTML = `
   <span class="sticker">업무 메시지 → 캘린더</span>
   <h1 style="margin-top:12px;font-size:clamp(28px,4vw,42px)">메시지만 넣으면 할 일과 마감일을 뽑아드려요</h1>
-  <p class="muted">메신저 내용을 붙여넣거나 캡처 이미지(PNG·JPG·JPEG)를 올려주세요.</p>
+  <p class="muted">메신저 내용을 붙여넣거나 캡처 이미지(PNG·JPG·JPEG)를 올려주세요. 이미지는 이 컴퓨터에서 읽고, AI에는 이름·전화번호를 가린 글자만 보내요.</p>
   <div class="msg-grid" style="margin-top:18px">
     <div class="box msg-in">
       <div class="tabs"><span class="chip ${MSG.tab === 'text' ? 'on' : ''}" data-tab="text">텍스트 붙여넣기</span><span class="chip ${MSG.tab === 'img' ? 'on' : ''}" data-tab="img">캡처 이미지${imgs.length ? ` ${imgs.length}` : ''}</span></div>
@@ -684,7 +749,7 @@ function viewMessage() {
     </div>
     <div>
       ${!r ? `<div class="box empty-state"><h3>분석 결과가 여기에 나와요</h3><p class="muted">① 내가 해야 할 업무 ② 마감 기한으로 <span class="nb">정리해 드려요</span></p></div>` : `
-      <h2 style="margin-bottom:12px">AI 분석 결과 ${r.length}건</h2>
+      <h2 style="margin-bottom:12px">분석 결과 ${r.length}건 <span class="tag" style="vertical-align:middle;font-size:13px">${MSG.via === 'ai' ? 'AI(Gemini) 분석' : '규칙 분석'}</span></h2>
       ${!r.length ? '<div class="box" style="padding:16px;margin-bottom:12px">업무 요청 문장을 찾지 못했어요. 문장을 조금 더 넣거나 직접 추가해 주세요.</div>' : ''}
       ${r.map((it, i) => `<div class="box res-row">
         <button class="tool del res-x" data-rdel="${i}" title="이 할 일 빼기" aria-label="이 할 일 빼기">✕</button>
@@ -742,10 +807,27 @@ function viewMessage() {
     $(`[data-ri="${MSG.result.length - 1}"][data-f="title"]`)?.focus();
   });
   $('#ocr')?.addEventListener('input', e => { MSG.text = e.target.value; MSG.edited = true; });
-  $('#an')?.addEventListener('click', () => {
+  $('#an')?.addEventListener('click', async () => {
     const src = (MSG.tab === 'text' ? $('#mt') : $('#ocr')).value;
     if (!src.trim()) return toast('메시지를 먼저 넣어주세요');
-    MSG.text = src; MSG.result = parseMessage(src); render(); toast(`할 일 ${MSG.result.length}건을 찾았어요`);
+    MSG.text = src;
+    const b = $('#an'); b.disabled = true; b.textContent = '분석하는 중…';
+    // 이름·전화번호를 가린 글자만 AI에 보내고, 안 되면 규칙으로
+    let items = null, note = '';
+    try {
+      const data = await aiCall('message', { text: maskPII(src).text }, 30000);
+      items = (data.items || []).filter(it => it && String(it.title || '').trim()).map(it => {
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(it.date || '') ? it.date : '';
+        const time = /^\d{2}:\d{2}$/.test(it.time || '') ? it.time : '';
+        const conf = date ? (['high', 'mid'].includes(it.conf) ? it.conf : 'mid') : 'low';
+        return { title: String(it.title).trim().slice(0, 60), date: date || ymd(addDays(7)), time, conf,
+          why: `AI · ${date ? String(it.why || '날짜 확인').slice(0, 30) : '마감 언급이 없어 1주 뒤로 추정'}${time ? ` · ${time}` : ''}` };
+      });
+    } catch (e) { if (e.code !== 'off') note = aiErrText(e); }
+    MSG.via = items ? 'ai' : 'rule';
+    MSG.result = items || parseMessage(src);
+    if (S.view !== 'message') return;
+    render(); toast(note || `할 일 ${MSG.result.length}건을 찾았어요`);
   });
   $$('[data-ri]').forEach(inp => inp.onchange = () => MSG.result[+inp.dataset.ri][inp.dataset.f] = inp.value);
   $('#toMap')?.addEventListener('change', e => { S.msgToMap = e.target.checked; save(); render(); });
@@ -763,7 +845,7 @@ function viewMessage() {
       if (k) {
         const d = new Date(it.date + 'T00:00:00');
         mineOf(k).push({ id: 'm' + Math.random().toString(36).slice(2, 8), m: d.getMonth() + 1, week: `${Math.min(4, Math.ceil(d.getDate() / 7))}주`,
-          title: it.title, summary: `업무 메시지에서 추가 · 마감 ${fmtD(it.date)}`, custom: true, fromMsg: true, tips: [], verified: 0 });
+          title: it.title, summary: `업무 메시지에서 추가 · 마감 ${fmtD(it.date)}`, custom: true, fromMsg: true, tips: [] });
       }
       it.map = k ? DUTIES[k].name : ''; it.pending = !!cal;
       MSG.registered.push(it);

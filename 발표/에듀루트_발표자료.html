@@ -282,15 +282,15 @@ body:has(#pager.on) #count,body:has(#pager.on) #help{opacity:0}
 </section>
 
 <!-- 9. 시스템 구조 -->
-<section class="slide" data-notes="시스템 구조입니다. 왼쪽은 선생님의 브라우저에서 돌아가는 부분입니다. 업무 데이터, 화면, 공문과 메시지 처리, 클라우드 연결 네 덩어리로 나뉩니다. 공문 ZIP은 JSZip으로 풀고, 캡처 이미지는 Tesseract라는 OCR 엔진으로 브라우저 안에서 바로 읽습니다. 오른쪽은 구글 클라우드입니다. Firebase 인증으로 구글 로그인을 하고, Firestore에 내 로드맵과 공유된 팁, 공개 카드를 저장합니다. 마감은 Google Calendar API로 선생님 캘린더에 직접 등록됩니다. 로그인하지 않아도 브라우저 저장소에 저장되어 바로 쓸 수 있습니다.">
+<section class="slide" data-notes="시스템 구조입니다. 왼쪽은 선생님의 브라우저에서 돌아가는 부분입니다. 화면, 공문과 메시지 처리, 글자 읽기, 클라우드 연결 네 덩어리로 나뉩니다. PDF는 pdf.js, 한글 HWPX는 JSZip, 캡처 이미지는 Tesseract OCR로 브라우저 안에서 글자를 꺼내고, 이름과 전화번호를 가립니다. 오른쪽은 구글 클라우드입니다. Firebase 인증으로 구글 로그인을 하고, Firestore에 내 로드맵과 공유된 팁, 공개 카드를 저장합니다. 마감은 Google Calendar API로 선생님 캘린더에 직접 등록됩니다. 그리고 가린 글자만 Vercel 서버 함수를 거쳐 Gemini에 보내 할 일과 마감일, 처리 순서를 뽑습니다. API 키는 서버에만 있어서 화면에 드러나지 않습니다. 로그인하지 않아도 브라우저 저장소에 저장되어 바로 쓸 수 있습니다.">
   <div class="kicker"><span class="no">8</span>시스템 구조</div>
-  <h2>브라우저에서 처리하고, <em>필요한 것만 클라우드로</em></h2>
+  <h2>브라우저에서 읽고 가리고, <em>필요한 것만 클라우드로</em></h2>
   <div class="arch">
     <div class="lane">
       <h4>선생님 브라우저 · HTML / CSS / JavaScript</h4>
-      <div class="mod"><span class="tag">data.js</span><div><b>업무 데이터 · 상태 저장</b><span>업무 7종 · 키워드 별칭 · localStorage 저장</span></div></div>
-      <div class="mod"><span class="tag">app.js</span><div><b>화면</b><span>업무 찾기 · 1년 로드맵 · 선배 팁 · 되돌리기</span></div></div>
-      <div class="mod"><span class="tag">flows.js</span><div><b>공문 · 메시지 처리</b><span>제목 분류 규칙 · ZIP 풀기(JSZip) · 글자 인식(Tesseract.js) · <span class="nb">날짜·시간 추출</span></span></div></div>
+            <div class="mod"><span class="tag">app.js</span><div><b>화면</b><span>업무 찾기 · 1년 로드맵 · 선배 팁 · 되돌리기</span></div></div>
+      <div class="mod"><span class="tag">flows.js</span><div><b>공문 · 메시지 처리</b><span>관련 공문 고르기 · 마감 카드 확인 · <span class="nb">로드맵 반영</span></span></div></div>
+      <div class="mod"><span class="tag">ai.js</span><div><b>글자 읽기 · 개인정보 가리기</b><span>PDF · HWPX · 이미지 OCR · <span class="nb">이름·전화 가림</span></span></div></div>
       <div class="mod"><span class="tag">cloud.js</span><div><b>클라우드 연결</b><span>로그인 · 자동 저장 · 공유 · 캘린더 등록</span></div></div>
     </div>
     <div class="flow"><div></div><div class="back"></div></div>
@@ -299,19 +299,20 @@ body:has(#pager.on) #count,body:has(#pager.on) #help{opacity:0}
       <div class="mod"><span class="tag">Auth</span><div><b>Firebase 인증</b><span>구글 계정으로 로그인</span></div></div>
       <div class="mod"><span class="tag">Firestore</span><div><b>데이터베이스</b><span>내 로드맵 · 공유 팁 · 공개 업무 카드</span></div></div>
       <div class="mod"><span class="tag">Calendar</span><div><b>Google Calendar API</b><span>마감 일정 · 알림 자동 등록</span></div></div>
+      <div class="mod"><span class="tag">Gemini</span><div><b>AI 분석 · Vercel 함수</b><span>가린 글자로 할 일 · 마감일 · 처리 순서</span></div></div>
     </div>
   </div>
   <div class="foot"><span>에듀-루트</span><span><b>09</b> / 14</span></div>
 </section>
 
 <!-- 10. 개인정보 · 보안 -->
-<section class="slide" data-notes="학교 공문과 메신저를 다루기 때문에 개인정보와 보안을 처음부터 설계에 넣었습니다. 캡처 이미지는 서버로 보내지 않고 선생님 컴퓨터 안에서만 읽습니다. 문서등록대장에서는 공문 제목만 쓰고 담당자 이름은 저장하지 않습니다. 다른 선생님과의 공유는 처음 시작할 때 동의한 경우에만, 그리고 공개 등급 공문으로 만든 카드만 올라갑니다. 데이터베이스 보안 규칙으로 내 로드맵은 나만 읽고 쓸 수 있고, 다른 사람이 올린 팁은 고치거나 지울 수 없게 막았습니다.">
+<section class="slide" data-notes="학교 공문과 메신저를 다루기 때문에 개인정보 보호를 처음부터 설계에 넣었습니다. 공문 파일과 캡처 이미지는 서버로 보내지 않고 사용자 컴퓨터의 브라우저 안에서만 읽습니다. AI 분석이 필요할 때는 이름, 전화번호, 이메일, 주민번호를 자동으로 가리고, 선생님이 가린 결과를 한 번 확인한 뒤에야 글자만 보냅니다. 원본 파일은 보내지 않습니다. 문서등록대장에서도 제목만 쓰고 담당자 이름은 저장하지 않습니다. 공유는 동의한 경우에만, 공개 등급 공문으로 만든 카드와 팁만 올라가고, 올라가기 전에 학교 이름과 학교 공문번호를 지웁니다. 마지막으로 데이터베이스 보안 규칙으로 내 로드맵은 나만 읽고 쓸 수 있고, 남이 올린 글은 고치거나 지울 수 없게 막았습니다.">
   <div class="kicker"><span class="no">9</span>개인정보 · 보안</div>
   <h2>학교 자료라서 <em>처음부터 지켰어요</em></h2>
   <div class="grid g4">
-    <div class="card"><div class="ic">🔒</div><h3>이미지는<br>내 컴퓨터에서만</h3><p>캡처의 글자 인식은 브라우저 안에서 처리해요.</p></div>
-    <div class="card"><div class="ic">✂️</div><h3>제목만<br>사용</h3><p>등록대장의 담당자 이름 등은 저장하지 않아요.</p></div>
-    <div class="card"><div class="ic">🤝</div><h3>동의한 것만<br>공유</h3><p>공개 등급 공문 카드와 팁만, 동의했을 때 올라가요.</p></div>
+    <div class="card"><div class="ic">🔒</div><h3>원본은<br>내 컴퓨터에서만</h3><p>공문 파일과 캡처 이미지는 브라우저 안에서만 읽고 어디에도 올리지 않아요.</p></div>
+    <div class="card"><div class="ic">✂️</div><h3>AI에는<br>가린 글자만</h3><p>이름 · 전화번호 · 이메일을 가리고, 사람이 확인한 뒤에 보내요.</p></div>
+    <div class="card"><div class="ic">🤝</div><h3>동의한 것만<br>공유</h3><p>동의했을 때 공개 공문 카드와 팁만, 학교명을 지우고 올라가요.</p></div>
     <div class="card"><div class="ic">🛡️</div><h3>보안 규칙</h3><p>내 로드맵은 나만, 남의 글은 고치거나 지울 수 없어요.</p></div>
   </div>
   <div class="foot"><span>에듀-루트</span><span><b>10</b> / 14</span></div>
@@ -320,11 +321,11 @@ body:has(#pager.on) #count,body:has(#pager.on) #help{opacity:0}
 <!-- 11. 시연 -->
 <section class="slide demo" data-notes="이제 직접 시연해 보겠습니다. (시연 화면으로 전환) 순서는 화면에 적힌 여섯 단계입니다. 시연이 끝나면 다시 이 발표자료로 돌아오겠습니다.">
   <div class="kicker" style="color:#9fe3d6"><span class="no" style="background:#9fe3d6;color:#043f47">10</span>시연</div>
-  <h2>프로토타입 시연</h2>
+  <h2>에듀-루트 시연</h2>
   <ol>
-    <li><div>소개 페이지에서 <b>프로토타입 체험하기</b><small>소속 선택과 동의</small></div></li>
+    <li><div>소개 페이지에서 <b>에듀-루트 시작하기</b><small>소속 선택과 동의</small></div></li>
     <li><div><b>#연구</b>로 업무 찾기 → 1년 지도<small>3월 카드 · 선배 팁 펼치기 · 체크</small></div></li>
-    <li><div><b>공문 올리기</b> → 예시 목록 붙여넣기<small>14건 → 6건 분류 · 제목만으로 지도 만들기</small></div></li>
+    <li><div><b>공문 올리기</b> → 공문 파일(PDF · HWPX) 올리기<small>개인정보 가림 확인 · AI가 마감일 · 근거 문장 찾기</small></div></li>
     <li><div><b>메시지 → 캘린더</b> 캡처 붙여넣기<small>할 일 · 날짜 · 시간 추출</small></div></li>
     <li><div><b>Google로 로그인</b> → 캘린더 자동 등록<small>휴대폰 구글 캘린더에서 확인</small></div></li>
     <li><div><b>마감</b> 탭 · 상단 마감 임박 배너<small>D-3부터 알림</small></div></li>
@@ -333,14 +334,14 @@ body:has(#pager.on) #count,body:has(#pager.on) #help{opacity:0}
 </section>
 
 <!-- 12. 한계와 개선점 -->
-<section class="slide" data-notes="한계와 개선 방향입니다. 첫째, 에듀파인은 외부 연동을 열어 두지 않기 때문에 직접 연결은 현실적으로 어렵습니다. 그래서 연동 대신, 선생님이 이미 할 수 있는 목록 복사와 ZIP 내려받기를 더 쉽게 만드는 방향으로 가려 합니다. 둘째, 지금은 할 일 추출이 규칙 기반이라 낯선 표현을 놓칠 수 있습니다. 개인정보를 가린 뒤 LLM으로 문장을 이해하도록 개선하겠습니다. 셋째, 지금 업무 데이터는 7개 업무의 예시입니다. 처음 쓰는 사람이 적으면 지도도 빈약하기 때문에, 교사 연구회처럼 작은 모임부터 공개 카드를 모으려 합니다. 넷째, 공유된 팁이 정확한지 확인할 장치가 필요합니다. 다섯째, 학교에서는 구글 캘린더를 쓰지 않는 경우도 많아서, 다른 캘린더에서도 열리는 일정 파일 내보내기를 추가하겠습니다.">
+<section class="slide" data-notes="한계와 개선 방향입니다. 첫째, 에듀파인은 외부 연동을 열어 두지 않기 때문에 직접 연결은 현실적으로 어렵습니다. 그래서 연동 대신, 선생님이 이미 할 수 있는 목록 복사와 ZIP 내려받기를 더 쉽게 만드는 방향으로 가려 합니다. 둘째, AI는 Gemini 무료 요금제를 쓰고 있어서 1분당 요청 수에 한도가 있고, 무료 요금제는 보낸 글이 서비스 개선에 쓰일 수 있습니다. 그래서 개인정보를 가린 글자만 보내고, 한도를 넘으면 규칙 기반 분석으로 자동 전환되게 만들었습니다. 실제 보급 단계에서는 보낸 글을 학습에 쓰지 않는 유료 요금제를 교육청 단위로 쓰는 게 맞습니다. 셋째, 기본 일정은 연구와 생활 두 업무만 넣어 두었습니다. 처음 쓰는 사람이 적으면 지도도 빈약하기 때문에, 교사 연구회처럼 작은 모임부터 공개 카드를 모으려 합니다. 넷째, 공유된 팁이 정확한지 확인할 장치가 필요합니다. 다섯째, 학교에서는 구글 캘린더를 쓰지 않는 경우도 많아서, 다른 캘린더에서도 열리는 일정 파일 내보내기를 추가하겠습니다.">
   <div class="kicker"><span class="no">11</span>한계와 개선점</div>
   <h2>지금의 한계, <em>현실적인 다음 단계</em></h2>
   <table class="tbl">
     <thead><tr><th>한계</th><th>지금</th><th>개선 방향</th></tr></thead>
     <tr><td>에듀파인 연동 불가</td><td class="now">외부 연동이 막혀 있어 목록 복사 · <span class="nb">ZIP 내려받기</span></td><td class="next">연동 없이 복사 · 업로드를 더 쉽게 <span class="nb">(ZIP 여러 개 한 번에)</span></td></tr>
-    <tr><td>할 일 추출 정확도</td><td class="now">규칙 기반이라 낯선 표현은 놓칠 수 있음</td><td class="next">개인정보를 가린 뒤 LLM으로 문장 이해</td></tr>
-    <tr><td>처음엔 빈 지도</td><td class="now">7개 업무 예시 데이터뿐</td><td class="next">교사 연구회 · 동아리부터 공개 카드 모으기</td></tr>
+    <tr><td>AI 무료 사용 한도</td><td class="now">Gemini 무료 요금제 · 한도를 넘으면 규칙 분석으로 전환</td><td class="next">교육청 단위 유료 요금제 <span class="nb">(보낸 글 학습 제외)</span></td></tr>
+    <tr><td>처음엔 빈 지도</td><td class="now">기본 일정은 연구 · 생활 2개 업무뿐</td><td class="next">교사 연구회 · 동아리부터 공개 카드 모으기</td></tr>
     <tr><td>공유 팁의 신뢰</td><td class="now">팁이 맞는지 확인할 장치 없음</td><td class="next">추천 · 신고 · 담당 경험자 표시</td></tr>
     <tr><td>구글 캘린더 의존</td><td class="now">구글 계정이 있어야 자동 등록</td><td class="next">어느 캘린더에서나 열리는 일정 파일(.ics) 내보내기</td></tr>
   </table>

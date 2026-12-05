@@ -36,6 +36,8 @@ const FILES = [
   "landing/assets/ui/window/fragment.js",
   "landing/favicon.svg",
   "landing/index.html",
+  "api/analyze.js",
+  "prototype/ai.js",
   "prototype/app.js",
   "prototype/cloud.js",
   "prototype/data.js",
@@ -61,5 +63,7 @@ fs.writeFileSync(path.join(OUT, 'index.html'), [
   '<body><a href="landing/">에듀-루트로 이동</a></body></html>', ''].join('\n'));
 fs.writeFileSync(path.join(OUT, '_redirects'), '/    /landing/    302\n');
 fs.writeFileSync(path.join(OUT, '_headers'), ['/prototype/*', '  Cache-Control: no-cache', '/landing/index.html', '  Cache-Control: no-cache', ''].join('\n'));
-console.log('netlify_배포 폴더를 만들었어요 (' + (FILES.length - missing.length + 4) + '개 파일)');
+// Vercel: 이 폴더가 Root Directory. api/analyze.js가 서버 함수가 되고, AI 분석이 길어도 60초까지 기다림
+fs.writeFileSync(path.join(OUT, 'vercel.json'), JSON.stringify({ functions: { 'api/analyze.js': { maxDuration: 60 } }, headers: [{ source: '/prototype/(.*)', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }] }, null, 2) + '\n');
+console.log('배포 폴더를 만들었어요 (' + (FILES.length - missing.length + 5) + '개 파일)');
 if (missing.length) console.log('없는 파일:', missing.join(', '));
