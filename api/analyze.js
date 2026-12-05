@@ -2,7 +2,7 @@
 // 브라우저는 개인정보를 가린 글자만 보내고, 이 함수가 숨겨 둔 키(GEMINI_API_KEY)로 Gemini를 불러 결과만 돌려줘요.
 // POST /api/analyze  { mode: 'message' | 'classify' | 'docs' | 'ask', ... }
 
-const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'].filter(Boolean))];
+const MODELS = () => [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-flash-lite-latest'].filter(Boolean))];
 const MAX_CHARS = 60000;
 const ALLOWED = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$|\.vercel\.app$|\.netlify\.app$/;
 
@@ -61,30 +61,50 @@ ${(b.docs || []).slice(0, 12).map(d => `===== 공문 id=${d.id} · 제목: ${Str
   return null;
 }
 
+// 모델을 차례로 시도: 모델마다 최대 25초, 전체 50초 안에서. trace에 시도 결과를 남김(문제 확인용)
 async function callGemini(p, key) {
-  let last = '';
+  const t0 = Date.now(), trace = [];
+  let quota = false;
   for (const model of MODELS()) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYS }] },
-        contents: [{ role: 'user', parts: [{ text: p.text }] }],
-        generationConfig: { temperature: 0.2, ...(p.json ? { responseMimeType: 'application/json' } : {}) }
-      })
-    });
-    if (r.ok) {
-      const j = await r.json();
-      const text = (j.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('').trim();
-      if (!text) { last = 'empty'; continue; }
-      if (!p.json) return { model, data: { answer: text } };
-      try { return { model, data: JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) }; } catch { last = 'bad-json'; continue; }
-    }
-    last = `${model} ${r.status}`;
-    // 모델이 없거나(404), 한도 초과(429), 과부하(5xx)면 다음 모델로. 키가 틀리면(400·403) 바로 멈춤
-    if (r.status === 400 || r.status === 403) { const t = await r.text(); if (!/not found|not supported/i.test(t)) throw Object.assign(new Error('key'), { status: r.status }); }
+    const left = 50000 - (Date.now() - t0);
+    if (left < 4000) break;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), Math.min(25000, left));
+    const t1 = Date.now();
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYS }] },
+          contents: [{ role: 'user', parts: [{ text: p.text }] }],
+          generationConfig: {
+            temperature: 0.2,
+            ...(p.json ? { responseMimeType: 'application/json' } : {}),
+            // 2.5 계열은 '생각' 단계를 꺼서 빠르게 (이 작업은 긴 추론이 필요 없음)
+            ...(/2\.5/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+          }
+        })
+      });
+      const ms = Date.now() - t1;
+      if (r.ok) {
+        const j = await r.json();
+        const text = (j.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('').trim();
+        if (!text) { trace.push(`${model} empty ${ms}ms`); continue; }
+        if (!p.json) return { model, trace, data: { answer: text } };
+        try { return { model, trace, data: JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) }; }
+        catch { trace.push(`${model} bad-json ${ms}ms`); continue; }
+      }
+      const body = await r.text();
+      trace.push(`${model} ${r.status} ${ms}ms`);
+      if (r.status === 429) quota = true;
+      // 키가 틀렸으면 다른 모델도 안 되니 바로 멈춤. 그 밖(모델 없음·한도·과부하)은 다음 모델로
+      if ((r.status === 400 || r.status === 403) && /API key|API_KEY|permission/i.test(body)) throw Object.assign(new Error('key'), { status: 401, trace });
+    } catch (e) {
+      if (e.message === 'key') throw e;
+      trace.push(`${model} ${e.name === 'AbortError' ? 'timeout' : 'error'} ${Date.now() - t1}ms`);
+    } finally { clearTimeout(tm); }
   }
-  throw Object.assign(new Error(last || 'no-model'), { status: /429/.test(last) ? 429 : 502 });
+  throw Object.assign(new Error(quota ? 'quota' : 'upstream'), { status: quota ? 429 : 502, trace });
 }
 
 module.exports = async (req, res) => {
@@ -102,10 +122,10 @@ module.exports = async (req, res) => {
   try {
     const out = await callGemini(p, key);
     res.setHeader('Cache-Control', 'no-store');
-    return res.json({ ok: true, model: out.model, data: out.data });
+    return res.json({ ok: true, model: out.model, trace: out.trace, data: out.data });
   } catch (e) {
-    console.error('gemini', e.message);
-    res.statusCode = e.status === 429 ? 429 : e.status === 400 || e.status === 403 ? 401 : 502;
-    return res.json({ ok: false, error: e.status === 429 ? 'quota' : e.message === 'key' ? 'key' : 'upstream' });
+    console.error('gemini', e.message, (e.trace || []).join(' | '));
+    res.statusCode = e.status || 502;
+    return res.json({ ok: false, error: e.message === 'key' ? 'key' : e.message === 'quota' ? 'quota' : 'upstream', trace: e.trace || [] });
   }
 };
