@@ -97,7 +97,9 @@ async function aiClassify(rows, titleOf) {
   if (!target.length) return;
   UP.aiBusy = true; render();
   try {
-    const data = await aiCall('classify', { duty: UP.duty, school: S.profile.school || '', titles: target.map(o => ({ id: String(o.i), title: titleOf(o.r) })) });
+    const k = myDutyKey();
+    const scope = k ? [...DUTIES[k].aliases, ...DUTIES[k].related.map(r => DUTIES[r].name)].join(', ') : UP.duty;
+    const data = await aiCall('classify', { duty: UP.duty, scope, school: S.profile.school || '', titles: target.map(o => ({ id: String(o.i), title: titleOf(o.r), hint: o.r.cls })) });
     let n = 0;
     (data.items || []).forEach(it => {
       const o = target.find(x => String(x.i) === String(it.id));
