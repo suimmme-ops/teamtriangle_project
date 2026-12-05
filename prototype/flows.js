@@ -826,8 +826,19 @@ function viewMessage() {
           why: `AI · ${date ? String(it.why || '날짜 확인').slice(0, 30) : '마감 언급이 없어 1주 뒤로 추정'}${time ? ` · ${time}` : ''}` };
       });
     } catch (e) { if (e.code !== 'off') note = aiErrText(e); }
+    // AI가 날짜를 비워 둔 할 일은 규칙 분석이 같은 줄에서 찾은 날짜로 채움 (제목 글자 겹침으로 짝 찾기)
+    const rule = parseMessage(src);
+    if (items) {
+      const bi = s => { const t = normK(s); return new Set([...Array(Math.max(0, t.length - 1))].map((_, i) => t.slice(i, i + 2))); };
+      const sim = (a, b) => { const A = bi(a), B = bi(b); let n = 0; A.forEach(x => B.has(x) && n++); return n / Math.max(1, Math.min(A.size, B.size)); };
+      items.forEach(it => {
+        if (it.conf !== 'low') return;
+        const best = rule.filter(r => r.conf !== 'low').map(r => [r, sim(it.title, r.title)]).sort((a, b) => b[1] - a[1])[0];
+        if (best && best[1] >= 0.3) Object.assign(it, { date: best[0].date, time: it.time || best[0].time, conf: best[0].conf, why: `AI + 규칙 · ${best[0].why}` });
+      });
+    }
     MSG.via = items ? 'ai' : 'rule';
-    MSG.result = items || parseMessage(src);
+    MSG.result = items || rule;
     if (S.view !== 'message') return;
     render(); toast(note || `할 일 ${MSG.result.length}건을 찾았어요`);
   });

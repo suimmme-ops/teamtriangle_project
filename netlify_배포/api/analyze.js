@@ -14,10 +14,15 @@ function prompt(b) {
   const today = /^\d{4}-\d{2}-\d{2}$/.test(b.today || '') ? b.today : new Date().toISOString().slice(0, 10);
   const wd = W[new Date(today + 'T00:00:00Z').getUTCDay()];
   const duty = String(b.duty || '').slice(0, 40);
-  if (b.mode === 'message') return { json: true, text:
+  if (b.mode === 'message') {
+    // 상대 날짜(이번 주·다음 주 ○요일)를 정확히 바꾸도록 오늘부터 3주치 날짜·요일 표를 줌 (이번 주 = 월요일 시작)
+    const base = new Date(today + 'T00:00:00Z'), mon = new Date(base); mon.setUTCDate(base.getUTCDate() - (base.getUTCDay() + 6) % 7);
+    const table = [...Array(21)].map((_, i) => { const d = new Date(mon); d.setUTCDate(mon.getUTCDate() + i); return `${i < 7 ? '이번 주' : i < 14 ? '다음 주' : '다다음 주'} ${W[d.getUTCDay()]}요일=${d.toISOString().slice(0, 10)}`; }).join(', ');
+    return { json: true, text:
 `오늘은 ${today}(${wd})이다. 아래는 학교 메신저로 받은 업무 메시지다. 내가 해야 할 일을 모두 뽑아라.
+날짜표: ${table}
 - title: 할 일 (25자 이내, '~ 제출', '~ 회신'처럼 끝맺기. 인사말·날짜·시간 표현은 빼기)
-- date: 마감일 YYYY-MM-DD. '이번 주 금요일', '다음 주 수요일 회의 전까지' 같은 표현은 오늘 기준으로 실제 날짜로 바꾼다. 마감 언급이 없으면 "".
+- date: 마감일 YYYY-MM-DD. '○월 ○일'이 적혀 있으면 반드시 그 날짜(연도는 ${today.slice(0, 4)}, 이미 지났어도 그대로). '이번 주 금요일', '다음 주 수요일 회의 전까지' 같은 표현은 날짜표에서 찾아 넣는다. 마감 언급이 전혀 없을 때만 "".
 - time: 마감 시각 HH:MM (24시간). 없으면 "". '저녁'만 있으면 18:00.
 - conf: 날짜가 글에 명시되면 "high", 요일·상대 표현을 환산했으면 "mid", 마감이 없으면 "low".
 - why: 판단 근거 15자 이내.
@@ -26,6 +31,7 @@ JSON: {"items":[{"title":"","date":"","time":"","conf":"high","why":""}]}
 
 [메시지]
 ${String(b.text || '').slice(0, 12000)}` };
+  }
 
   if (b.mode === 'classify') return { json: true, text:
 `나는 '${duty}' 업무 담당 교사다.${b.scope ? ` 내 업무 범위 키워드: ${String(b.scope).slice(0, 300)}.` : ''}${b.school ? ` 우리 학교: ${String(b.school).slice(0, 30)}.` : ''}
